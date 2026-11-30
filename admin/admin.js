@@ -1,0 +1,723 @@
+/* WineGuru admin (wineguru.blog/admin).
+ *
+ * Signs in with the same email code as the app. Whether you may change
+ * anything is decided by the database (public.admins + row-level security),
+ * not by this page: the key below is the app's public one.
+ *
+ * Lessons: edit the copy and pick photos; every save runs the app's own lesson
+ * rules (schema.js, built from src/lessons/schema.ts) and keeps the previous
+ * version (public.lesson_revisions). Photos: the library in Storage
+ * (bucket "photos"), with the WineGuru look and a blurred background made here.
+ */
+{
+  const SUPABASE_URL = 'https://lsjqraeufsurgvzsildi.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_z3GtNTu59wcXeu0646jr_g_6ytUxhxA';
+  const LIB = `${SUPABASE_URL}/storage/v1/object/public/photos`;
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, props = {}, ...kids) => {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (k === 'class') n.className = v;
+      else if (k === 'text') n.textContent = v;
+      else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+      else if (v !== undefined && v !== null && v !== false) n.setAttribute(k, v === true ? '' : v);
+    }
+    for (const c of kids.flat()) if (c != null) n.append(c);
+    return n;
+  };
+  const toast = (msg) => {
+    const t = $('toast');
+    t.textContent = msg;
+    t.hidden = false;
+    clearTimeout(toast.t);
+    toast.t = setTimeout(() => (t.hidden = true), 2600);
+  };
+
+  const state = {
+    map: [], // the 200-lesson plan
+    lessons: new Map(), // id -> {id, number, title, status}
+    contents: new Map(), // id -> content (for "used in")
+    photos: [], // rows of public.photos
+    inStorage: new Set(), // keys whose file is in the library
+    current: null, // {id, status, content, saved}
+    sel: -1, // selected card for the preview (-1: title card)
+    view: 'lessons',
+  };
+
+  /* ---------- Photos: URLs ---------- */
+  const photoUrl = (key, bg = false) => `${LIB}/${key}${bg ? '-bg' : ''}.jpg`;
+  const seedUrl = (key, bg = false) => `seed/${key}${bg ? '-bg' : ''}.jpg`;
+  // The app's own photos are shown from the site's copy until they are in the library.
+  const local = new Map(); // just-uploaded photos, shown from memory
+  const showUrl = (key, bg = false) => local.get(key + (bg ? '-bg' : '')) ?? (state.inStorage.has(key) ? photoUrl(key, bg) : seedUrl(key, bg));
+  const usedIn = (key) => {
+    const out = [];
+    for (const [id, c] of state.contents) if (JSON.stringify(c).includes(`"${key}"`)) out.push(state.lessons.get(id)?.title ?? id);
+    return out;
+  };
+
+  /* ---------- Sign in ---------- */
+  async function start() {
+    const { data } = await sb.auth.getSession();
+    if (data.session) return enter(data.session);
+    $('signin').hidden = false;
+  }
+  $('email-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('signin-msg').textContent = '';
+    const email = $('email').value.trim();
+    const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+    if (error) return ($('signin-msg').textContent = 'Could not send a code: ' + error.message);
+    $('email-form').hidden = true;
+    $('code-form').hidden = false;
+    $('code').focus();
+  });
+  $('code-back').addEventListener('click', () => {
+    $('code-form').hidden = true;
+    $('email-form').hidden = false;
+  });
+  $('code-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const { data, error } = await sb.auth.verifyOtp({ email: $('email').value.trim(), token: $('code').value.trim(), type: 'email' });
+    if (error) return ($('signin-msg').textContent = 'That code did not work. Check it, or send a new one.');
+    enter(data.session);
+  });
+  $('sign-out').addEventListener('click', async () => {
+    if (state.current && dirty() && !confirm('You have unsaved changes. Sign out anyway?')) return;
+    await sb.auth.signOut();
+    location.reload();
+  });
+
+  async function enter(session) {
+    const { data: isAdmin } = await sb.rpc('is_admin');
+    if (!isAdmin) {
+      $('signin').hidden = false;
+      $('email-form').hidden = false;
+      $('code-form').hidden = true;
+      $('signin-msg').textContent = `${session.user.email} is not an admin.`;
+      await sb.auth.signOut();
+      return;
+    }
+    $('signin').hidden = true;
+    $('app').hidden = false;
+    $('who').textContent = session.user.email;
+    await Promise.all([loadMap(), loadLessons(), loadPhotos()]);
+    renderList();
+    renderPhotos();
+    const want = location.hash.slice(1);
+    if (want && state.lessons.has(want)) openLesson(want);
+  }
+
+  /* ---------- Data ---------- */
+  async function loadMap() {
+    try {
+      state.map = await (await fetch('map.json', { cache: 'no-cache' })).json();
+    } catch {
+      state.map = [];
+    }
+  }
+  async function loadLessons() {
+    const { data, error } = await sb.from('lessons').select('id, number, title, status, content').order('number');
+    if (error) return toast('Could not load lessons: ' + error.message);
+    state.lessons = new Map(data.map((l) => [l.id, { id: l.id, number: l.number, title: l.title, status: l.status }]));
+    state.contents = new Map(data.map((l) => [l.id, l.content]));
+  }
+  async function loadPhotos() {
+    const { data, error } = await sb.from('photos').select('*').order('created_at', { ascending: false });
+    if (error) return toast('Could not load photos: ' + error.message);
+    state.photos = data;
+    const { data: files } = await sb.storage.from('photos').list('', { limit: 1000 });
+    state.inStorage = new Set((files ?? []).map((f) => f.name.replace(/\.jpg$/, '')).filter((n) => !n.endsWith('-bg')));
+    const missing = state.photos.filter((p) => !state.inStorage.has(p.key)).length;
+    $('btn-import').hidden = missing === 0;
+    $('btn-import').textContent = `Copy the app's ${missing} photos to the library`;
+  }
+
+  /* ---------- Views ---------- */
+  document.querySelectorAll('.tab').forEach((t) =>
+    t.addEventListener('click', () => {
+      state.view = t.dataset.view;
+      document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('on', x === t));
+      $('lessons-view').hidden = state.view !== 'lessons';
+      $('photos-view').hidden = state.view !== 'photos';
+      $('lesson-search').hidden = state.view !== 'lessons';
+      $('lesson-list').hidden = state.view !== 'lessons';
+    }),
+  );
+
+  /* ---------- Lesson list (the whole map; planned lessons greyed) ---------- */
+  $('lesson-search').addEventListener('input', renderList);
+  function renderList() {
+    const q = $('lesson-search').value.trim().toLowerCase();
+    const list = $('lesson-list');
+    list.textContent = '';
+    const rows = state.map.length
+      ? state.map.map((m) => ({ ...m, db: state.lessons.get(m.id) }))
+      : [...state.lessons.values()].map((l) => ({ no: l.number, batch: Math.ceil(l.number / 8), theme: '', id: l.id, title: l.title, db: l }));
+    // Lessons in the database that the map doesn't know yet.
+    for (const l of state.lessons.values()) if (!rows.some((r) => r.id === l.id)) rows.push({ no: l.number, batch: '?', theme: 'Not on the map', id: l.id, title: l.title, db: l });
+    let batch = null;
+    for (const r of rows) {
+      const title = r.db?.title ?? r.title;
+      if (q && !`${title} ${r.id}`.toLowerCase().includes(q)) continue;
+      if (r.batch !== batch) {
+        batch = r.batch;
+        list.append(el('div', { class: 'batch-h', text: `Batch ${r.batch}${r.theme ? ' · ' + r.theme : ''}` }));
+      }
+      const status = r.db ? r.db.status : 'planned';
+      const label = { published: 'Live', draft: 'Draft', planned: 'Planned', archived: 'Archived' }[status] ?? status;
+      list.append(
+        el(
+          'button',
+          {
+            class: `li ${r.db ? '' : 'planned'} ${state.current?.id === r.id ? 'on' : ''}`,
+            disabled: !r.db,
+            title: r.db ? '' : 'Not written yet',
+            onclick: () => openLesson(r.id),
+          },
+          el('span', { class: 'num', text: String(r.no) }),
+          el('span', { class: 't', text: title }),
+          el('span', { class: `chip ${status}`, text: label }),
+        ),
+      );
+    }
+  }
+
+  /* ---------- Editor ---------- */
+  const dirty = () => state.current && JSON.stringify(state.current.content) !== state.current.saved;
+  window.addEventListener('beforeunload', (e) => {
+    if (dirty()) e.preventDefault();
+  });
+
+  async function openLesson(id) {
+    if (state.current?.id === id) return;
+    if (dirty() && !confirm('You have unsaved changes. Leave this lesson anyway?')) return;
+    const { data, error } = await sb.from('lessons').select('id, status, content').eq('id', id).single();
+    if (error) return toast('Could not open the lesson: ' + error.message);
+    state.current = { id, status: data.status, content: data.content, saved: JSON.stringify(data.content) };
+    state.sel = -1;
+    history.replaceState(null, '', '#' + id);
+    $('empty').hidden = true;
+    $('editor').hidden = false;
+    $('problems').hidden = true;
+    renderEditor();
+    renderList();
+  }
+
+  function renderHeader() {
+    const c = state.current;
+    const l = c.content;
+    $('ed-title').textContent = l.title;
+    const st = $('ed-status');
+    st.className = `chip ${c.status}`;
+    st.textContent = c.status === 'published' ? 'Live' : c.status === 'draft' ? 'Draft' : c.status;
+    $('ed-meta').textContent = `${l.category?.primary ?? ''} · ${l.cards?.length ?? 0} cards · #${l.number}`;
+    $('btn-publish').textContent = c.status === 'published' ? 'Unpublish' : 'Publish';
+    const d = dirty();
+    $('btn-save').disabled = !d;
+    $('ed-dirty').textContent = d ? 'Unsaved changes' : '';
+  }
+
+  // Field labels, and keys that are structure rather than copy.
+  const LABEL = {
+    title: 'Title', promise: 'Promise (title card and Home)', text: 'Text', highlight: 'Highlighted words (must be in the text)', body: 'Body',
+    question: 'Question', label: 'Label', detail: 'Detail', why: 'Why it is wrong', bonus: 'Extra line when right', headline: 'Headline',
+    explanation: 'Explanation', feedback: 'Feedback', minLabel: 'Left end', maxLabel: 'Right end', statement: 'Statement', lead: 'Lead (when)',
+    task: 'Task (**bold** for highlights)', notice: 'What to notice', word: 'Word as it appears in the card', term: 'Collected as',
+    definition: 'Definition', note: 'Illustration note',
+  };
+  const GROUP = { right: 'When right', wrong: 'When wrong', low: 'Answer too low', high: 'Answer too high', bridge: 'Bridge from the previous lesson', realLife: 'Try this' };
+  const HIDDEN = new Set(['id', 'type', 'swatch', 'placeholder', 'scale', 'card', 'category', 'correctId', 'tint', 'depth', 'number', 'minutes', 'tags', 'after', 'illustration', 'secondary', 'primary', 'schema_version']);
+  const BIG = new Set(['text', 'title', 'question', 'statement', 'headline']);
+  const ORDER = ['title', 'text', 'highlight', 'question', 'statement', 'fact', 'body', 'label', 'detail', 'why', 'minLabel', 'maxLabel', 'stops', 'correctRange', 'options', 'items', 'lead', 'task', 'notice', 'word', 'term', 'definition', 'right', 'wrong', 'low', 'high', 'bonus', 'headline', 'explanation', 'feedback', 'photo', 'photos'];
+  const ord = (k) => (ORDER.indexOf(k) === -1 ? 99 : ORDER.indexOf(k));
+  const TYPE = { hook: 'Hook', statement: 'Statement', teaching: 'Teaching', pickOne: 'Quick pick', slider: 'Slider', reveal: 'Tap to reveal', mythOrFact: 'Myth or fact' };
+
+  function setAt(path, value) {
+    let o = state.current.content;
+    for (let i = 0; i < path.length - 1; i++) o = o[path[i]];
+    o[path[path.length - 1]] = value;
+    renderHeader();
+    renderPreview();
+  }
+
+  function textField(path, key, value) {
+    const ta = el('textarea', { rows: 1, 'aria-label': LABEL[key] ?? key });
+    ta.value = value;
+    const fit = () => {
+      ta.style.height = 'auto';
+      ta.style.height = ta.scrollHeight + 2 + 'px';
+    };
+    ta.addEventListener('input', () => {
+      setAt(path, ta.value);
+      fit();
+    });
+    requestAnimationFrame(fit);
+    return el('div', { class: `f ${BIG.has(key) ? 'big' : ''}` }, el('div', { class: 'lab', text: LABEL[key] ?? key }), ta);
+  }
+
+  function photoSlot(key, onPick, onRemove, caption) {
+    const b = el('button', { class: `pic ${key ? 'has' : ''}`, type: 'button', title: key ? `Change photo (${key})` : 'Choose a photo', text: key ? '' : '+' });
+    if (key) b.style.backgroundImage = `url("${showUrl(key)}")`;
+    b.addEventListener('click', () => openPicker(key, onPick));
+    return el('div', { class: 'slot' }, b, el('div', { text: caption ?? key ?? 'No photo' }), key && onRemove ? el('button', { class: 'x', type: 'button', text: 'Remove', onclick: onRemove }) : null);
+  }
+
+  // Renders every piece of copy in obj, in a friendly order. Structure stays as it is.
+  function fieldsFor(obj, path) {
+    const out = [];
+    // A teaching card without a photo still gets a slot to add one.
+    if (obj.type === 'teaching' && !('photo' in obj) && !('photos' in obj)) {
+      out.push(el('div', { class: 'f' }, el('div', { class: 'lab', text: 'Photo' }), el('div', { class: 'slots' }, photoSlot(null, (key) => (setAt([...path, 'photo'], key), renderEditor())))));
+    }
+    const keys = Object.keys(obj).sort((a, b) => ord(a) - ord(b));
+    for (const k of keys) {
+      const v = obj[k];
+      const p = [...path, k];
+      if (HIDDEN.has(k)) continue;
+      if (k === 'photo' || k === 'sendPhoto') {
+        const cap = k === 'sendPhoto' ? 'Try this photo' : path.length === 0 ? 'Cover photo' : 'Photo';
+        out.push(el('div', { class: 'f' }, el('div', { class: 'lab', text: cap }), el('div', { class: 'slots' }, photoSlot(v, (key) => (setAt(p, key), renderEditor())))));
+      } else if (k === 'photos' && Array.isArray(v)) {
+        const slots = v.map((key, i) =>
+          photoSlot(
+            key,
+            (nk) => ((v[i] = nk), setAt(p, v), renderEditor()),
+            () => (v.splice(i, 1), setAt(p, v), renderEditor()),
+            `Photo ${i + 1}`,
+          ),
+        );
+        slots.push(photoSlot(null, (nk) => (v.push(nk), setAt(p, v), renderEditor()), null, 'Add'));
+        out.push(el('div', { class: 'f' }, el('div', { class: 'lab', text: 'Photos (shown together)' }), el('div', { class: 'slots' }, slots)));
+      } else if (typeof v === 'string') {
+        out.push(textField(p, k, v));
+      } else if (typeof v === 'boolean') {
+        const cb = el('input', { type: 'checkbox' });
+        cb.checked = v;
+        cb.addEventListener('change', () => setAt(p, cb.checked));
+        out.push(el('label', { class: 'correct' }, cb, k === 'fact' ? 'This is a fact (unticked: a myth)' : k));
+      } else if (k === 'correctRange' && Array.isArray(v)) {
+        const mk = (i) => {
+          const inp = el('input', { type: 'number', min: 0, max: 1, step: 0.05, style: 'width:90px' });
+          inp.value = v[i];
+          inp.addEventListener('change', () => ((v[i] = Number(inp.value)), setAt(p, v)));
+          return inp;
+        };
+        out.push(el('div', { class: 'f' }, el('div', { class: 'lab', text: 'Right answer: from … to … (0 is the left end, 1 the right end)' }), el('div', { class: 'row' }, mk(0), '–', mk(1))));
+      } else if (Array.isArray(v) && v.every((x) => typeof x === 'string')) {
+        const name = k === 'stops' ? 'Stop' : k === 'takeaways' ? 'Takeaway' : 'Line';
+        out.push(el('div', { class: 'group' }, el('div', { class: 'group-h', text: k === 'stops' ? 'Slider stops, left to right' : k === 'takeaways' ? 'Takeaways' : k }), v.map((x, i) => {
+          const f = textField([...p, i], 'x', x);
+          f.querySelector('.lab').textContent = `${name} ${i + 1}`;
+          return f;
+        })));
+      } else if (Array.isArray(v)) {
+        const name = { options: 'Option', items: 'Item', keywords: 'Wine word', recap: 'Myth or fact', cards: 'Card' }[k] ?? 'Entry';
+        v.forEach((item, i) => {
+          const g = el('div', { class: 'group' }, el('div', { class: 'group-h', text: `${name} ${i + 1}` }));
+          if (k === 'options' && 'correctId' in obj) {
+            const r = el('input', { type: 'radio', name: 'correct-' + path.join('-') });
+            r.checked = obj.correctId === item.id;
+            r.addEventListener('change', () => ((obj.correctId = item.id), setAt([...path, 'correctId'], item.id)));
+            g.append(el('label', { class: 'correct' }, r, 'The right answer'));
+          }
+          g.append(...fieldsFor(item, [...p, i]));
+          out.push(g);
+        });
+      } else if (v && typeof v === 'object') {
+        out.push(el('div', { class: 'group' }, el('div', { class: 'group-h', text: GROUP[k] ?? k }), fieldsFor(v, p)));
+      }
+    }
+    return out;
+  }
+
+  function section(title, kids, i) {
+    const c = el('section', { class: `card ${state.sel === i ? 'sel' : ''}`, 'data-i': i }, el('div', { class: 'card-h', text: title }), kids);
+    c.addEventListener('focusin', () => selectCard(i));
+    c.addEventListener('click', () => selectCard(i));
+    return c;
+  }
+  function selectCard(i) {
+    if (state.sel === i) return;
+    state.sel = i;
+    document.querySelectorAll('#fields .card').forEach((c) => c.classList.toggle('sel', Number(c.dataset.i) === i));
+    renderPreview();
+  }
+
+  function renderEditor() {
+    const l = state.current.content;
+    const box = $('fields');
+    const scroll = box.scrollTop;
+    box.textContent = '';
+    const top = {};
+    for (const k of ['title', 'promise', 'photo', 'sendPhoto', 'bridge']) if (k in l) top[k] = l[k];
+    box.append(section('Title card', fieldsFor(top, []).map((n) => n), -1));
+    // fieldsFor(top) edits copies for bridge; point bridge edits at the real object
+    l.cards.forEach((c, i) => box.append(section(`${i + 1} · ${TYPE[c.type] ?? c.type}`, fieldsFor(c, ['cards', i]), i)));
+    if (l.realLife) box.append(section('Try this', fieldsFor(l.realLife, ['realLife']), 100));
+    if (l.keywords) box.append(section('Wine words', fieldsFor({ keywords: l.keywords }, []), 101));
+    if (l.recap) box.append(section('Myth or fact (end of lesson)', fieldsFor({ recap: l.recap }, []), 102));
+    if (l.takeaways) box.append(section('Takeaways', fieldsFor({ takeaways: l.takeaways }, []), 103));
+    box.scrollTop = scroll;
+    renderHeader();
+    renderPreview();
+  }
+
+  /* ---------- Preview: a sketch of the selected card ---------- */
+  function renderPreview() {
+    const l = state.current.content;
+    const pv = $('pv');
+    pv.textContent = '';
+    const i = state.sel;
+    const card = i >= 0 && i < 100 ? l.cards[i] : null;
+    const label = i === -1 ? 'Title card' : card ? `Card ${i + 1}` : { 100: 'Try this', 101: 'Wine words', 102: 'Myth or fact', 103: 'Takeaways' }[i];
+    $('pv-label').textContent = 'Preview · ' + label;
+    const hero = (key) => {
+      const d = el('div', { class: 'bgimg' });
+      if (key) d.style.backgroundImage = `url("${showUrl(key)}")`;
+      return d;
+    };
+    const wash = (key) => {
+      const d = el('div', { class: 'wash' });
+      if (key) d.style.backgroundImage = `url("${showUrl(key, true)}")`;
+      return d;
+    };
+    const txt = (...k) => el('div', { class: 'txt' }, k);
+    if (i === -1) {
+      pv.append(hero(l.photo), txt(el('div', { class: 'eb', text: `Lesson ${l.number}` }), el('div', { class: 'h xl', text: l.title }), el('div', { class: 'b', text: l.promise ?? '' })));
+    } else if (card) {
+      const photo = card.photo ?? card.photos?.[0] ?? l.photo;
+      if (card.type === 'hook') pv.append(hero(l.photo), txt(el('div', { class: 'h xl', text: card.text })));
+      else if (card.type === 'teaching') pv.append(hero(photo), txt(el('div', { class: 'h', text: card.title }), el('div', { class: 'b', text: card.body })));
+      else if (card.type === 'statement') {
+        const h = el('div', { class: 'h xl' });
+        const at = card.highlight ? card.text.indexOf(card.highlight) : -1;
+        if (at >= 0) h.append(card.text.slice(0, at), el('mark', { text: card.highlight }), card.text.slice(at + card.highlight.length));
+        else h.textContent = card.text;
+        pv.append(wash(l.photo), txt(h));
+      } else if (card.type === 'pickOne') pv.append(wash(l.photo), txt(el('div', { class: 'eb', text: 'Quick pick' }), el('div', { class: 'h', text: card.question }), card.options.map((o) => el('div', { class: `opt ${o.id === card.correctId ? 'ok' : ''}`, text: o.label }))));
+      else if (card.type === 'slider') pv.append(wash(l.photo), txt(el('div', { class: 'eb', text: 'Slider' }), el('div', { class: 'h', text: card.question }), el('div', { class: 'b', text: `${card.minLabel}  ←→  ${card.maxLabel}` }), el('div', { class: 'b', text: (card.stops ?? []).join(' · ') })));
+      else if (card.type === 'reveal') pv.append(wash(l.photo), txt(el('div', { class: 'eb', text: 'Tap to reveal' }), el('div', { class: 'h', text: card.title }), card.items.map((it) => el('div', { class: 'opt', text: it.label }))));
+      else pv.append(wash(l.photo), txt(el('div', { class: 'h', text: card.text ?? card.title ?? card.question ?? '' })));
+    } else if (i === 100 && l.realLife) {
+      pv.append(hero(l.sendPhoto ?? l.photo), txt(el('div', { class: 'eb', text: l.realLife.label ?? 'Try this' }), el('div', { class: 'b', text: l.realLife.lead }), el('div', { class: 'h', text: l.realLife.task.replace(/\*\*/g, '') }), el('div', { class: 'b', text: l.realLife.notice })));
+    } else if (i === 101) {
+      pv.append(wash(l.photo), txt(el('div', { class: 'eb', text: 'New wine words' }), l.keywords.map((k) => el('div', { class: 'opt', text: `${k.term ?? k.word}: ${k.definition ?? ''}` }))));
+    } else if (i === 102) {
+      pv.append(wash(l.photo), txt(el('div', { class: 'eb', text: 'Myth or fact' }), el('div', { class: 'h', text: l.recap[0]?.statement ?? '' })));
+    } else {
+      pv.append(wash(l.photo), txt(el('div', { class: 'eb', text: 'Takeaways' }), (l.takeaways ?? []).map((t) => el('div', { class: 'b', text: '• ' + t }))));
+    }
+  }
+
+  /* ---------- Save, publish, history ---------- */
+  function check(content) {
+    const r = window.WGSchema.parseLesson(content);
+    const box = $('problems');
+    if (r.ok) {
+      box.hidden = true;
+      return true;
+    }
+    box.textContent = '';
+    box.append(el('strong', { text: 'Not saved. The app would refuse this lesson:' }), el('ul', {}, r.problems.map((p) => el('li', { text: p }))));
+    box.hidden = false;
+    return false;
+  }
+  $('btn-save').addEventListener('click', async () => {
+    const c = state.current;
+    if (!check(c.content)) return;
+    $('btn-save').disabled = true;
+    const { error } = await sb.from('lessons').update({ content: c.content, title: c.content.title }).eq('id', c.id);
+    if (error) {
+      $('btn-save').disabled = false;
+      return toast('Not saved: ' + error.message);
+    }
+    c.saved = JSON.stringify(c.content);
+    state.contents.set(c.id, JSON.parse(c.saved));
+    state.lessons.get(c.id).title = c.content.title;
+    renderHeader();
+    renderList();
+    toast(c.status === 'published' ? 'Saved. It is live in the app.' : 'Saved as a draft.');
+  });
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 's' && state.current) {
+      e.preventDefault();
+      if (dirty()) $('btn-save').click();
+    }
+  });
+
+  $('btn-publish').addEventListener('click', async () => {
+    const c = state.current;
+    if (dirty()) return toast('Save your changes first.');
+    const going = c.status !== 'published';
+    if (going && !check(c.content)) return;
+    if (!confirm(going ? `Publish "${c.content.title}"? It shows in the app straight away.` : `Unpublish "${c.content.title}"? It disappears from the app.`)) return;
+    const patch = going ? { status: 'published', published_at: new Date().toISOString() } : { status: 'draft' };
+    const { error } = await sb.from('lessons').update(patch).eq('id', c.id);
+    if (error) return toast('Could not change it: ' + error.message);
+    c.status = patch.status;
+    state.lessons.get(c.id).status = patch.status;
+    renderHeader();
+    renderList();
+    toast(going ? 'Published.' : 'Unpublished. It is a draft again.');
+  });
+
+  $('btn-history').addEventListener('click', async () => {
+    const c = state.current;
+    const { data, error } = await sb.from('lesson_revisions').select('id, replaced_at, status, content').eq('lesson_id', c.id).order('replaced_at', { ascending: false }).limit(50);
+    if (error) return toast('Could not load the history: ' + error.message);
+    const d = $('dialog');
+    d.textContent = '';
+    d.append(
+      el('div', { class: 'dlg-h' }, el('h2', { text: `History · ${c.content.title}` }), el('button', { class: 'btn', text: 'Close', onclick: () => d.close() })),
+      el('p', { class: 'muted', text: 'Each line is the version that a save replaced. Restoring puts it in the editor; nothing changes in the app until you save.' }),
+      data.length
+        ? el('div', { class: 'hist' }, data.map((r) =>
+            el('div', { class: 'row' },
+              el('span', { text: `${new Date(r.replaced_at).toLocaleString()} · ${r.content.title}${r.status !== 'published' ? ' (draft)' : ''}` }),
+              el('button', { class: 'btn', text: 'Restore', onclick: () => {
+                c.content = r.content;
+                d.close();
+                renderEditor();
+                toast('Restored in the editor. Save to make it live.');
+              } }),
+            )))
+        : el('p', { text: 'No earlier versions yet. Every save adds one.' }),
+    );
+    d.showModal();
+  });
+
+  /* ---------- Photo library ---------- */
+  $('photo-search').addEventListener('input', renderPhotos);
+  const matches = (p, q) => !q || `${p.key} ${(p.tags ?? []).join(' ')} ${p.credit ?? ''}`.toLowerCase().includes(q);
+  function tile(p, { pick, onclick } = {}) {
+    const img = el('div', { class: 'img' });
+    img.style.backgroundImage = `url("${showUrl(p.key)}")`;
+    const uses = usedIn(p.key).length;
+    return el('button', { class: `tile ${pick ? 'pick' : ''}`, type: 'button', onclick }, img, el('div', { class: 'k', text: p.key }), el('div', { class: 'u', text: uses ? `Used in ${uses} lesson${uses > 1 ? 's' : ''}` : 'Not used yet' }));
+  }
+  function renderPhotos() {
+    const q = $('photo-search').value.trim().toLowerCase();
+    const g = $('photo-grid');
+    g.textContent = '';
+    const list = state.photos.filter((p) => matches(p, q));
+    $('ph-count').textContent = `${state.photos.length} photos · drop new ones anywhere here`;
+    for (const p of list) g.append(tile(p, { onclick: () => openDetail(p) }));
+  }
+
+  function openDetail(p) {
+    const d = $('dialog');
+    d.textContent = '';
+    const img = el('div', { class: 'img' });
+    img.style.backgroundImage = `url("${showUrl(p.key)}")`;
+    const credit = el('input', { 'aria-label': 'Credit' });
+    credit.value = p.credit ?? '';
+    const tags = el('input', { 'aria-label': 'Tags' });
+    tags.value = (p.tags ?? []).join(', ');
+    const uses = usedIn(p.key);
+    d.append(
+      el('div', { class: 'dlg-h' }, el('h2', { text: p.key }), el('button', { class: 'btn', text: 'Close', onclick: () => d.close() })),
+      el('div', { class: 'detail' }, img, el('div', { class: 'meta' },
+        el('div', { class: 'lab muted small', text: 'Credit (where it came from)' }), credit,
+        el('div', { class: 'lab muted small', text: 'Tags, for search (comma separated)' }), tags,
+        el('div', { class: 'muted small', text: uses.length ? 'Used in: ' + uses.join(', ') : 'Not used in any lesson yet.' }),
+        el('div', { class: 'muted small', text: `${p.width ?? '?'} × ${p.height ?? '?'} px · ${state.inStorage.has(p.key) ? 'in the library' : 'bundled with the app only'}` }),
+        el('div', { class: 'row' }, el('button', { class: 'btn primary', text: 'Save details', onclick: async () => {
+          const patch = { credit: credit.value.trim() || null, tags: tags.value.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean) };
+          const { error } = await sb.from('photos').update(patch).eq('key', p.key);
+          if (error) return toast('Not saved: ' + error.message);
+          Object.assign(p, patch);
+          d.close();
+          renderPhotos();
+          toast('Photo details saved.');
+        } })),
+      )),
+    );
+    d.showModal();
+  }
+
+  // The picker: choose a library photo for a slot (or upload one and pick it).
+  function openPicker(current, onPick) {
+    const d = $('dialog');
+    let chosen = current;
+    d.textContent = '';
+    const search = el('input', { type: 'search', class: 'search', placeholder: 'Search photos: grape, glass, food…' });
+    const grid = el('div', { class: 'grid' });
+    const draw = () => {
+      grid.textContent = '';
+      const q = search.value.trim().toLowerCase();
+      for (const p of state.photos.filter((x) => matches(x, q))) grid.append(tile(p, { pick: p.key === chosen, onclick: () => ((chosen = p.key), draw()) }));
+    };
+    search.addEventListener('input', draw);
+    const upl = el('input', { type: 'file', accept: 'image/*', hidden: true });
+    upl.addEventListener('change', async () => {
+      const keys = await uploadFiles([...upl.files]);
+      if (keys[0]) chosen = keys[0];
+      draw();
+    });
+    d.append(
+      el('div', { class: 'dlg-h' }, el('h2', { text: 'Choose a photo' }),
+        el('button', { class: 'btn', text: 'Upload new', onclick: () => upl.click() }), upl,
+        el('button', { class: 'btn', text: 'Cancel', onclick: () => d.close() }),
+        el('button', { class: 'btn primary', text: 'Use this photo', onclick: () => {
+          d.close();
+          if (chosen && chosen !== current) onPick(chosen);
+        } })),
+      search, grid,
+    );
+    draw();
+    d.showModal();
+  }
+
+  /* ---------- Uploading: the WineGuru look + the blurred background, made here ---------- */
+  const slug = (name) => name.toLowerCase().replace(/\.[a-z0-9]+$/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 56) || 'photo';
+  const uniqueKey = (base) => {
+    const taken = new Set(state.photos.map((p) => p.key));
+    if (!taken.has(base)) return base;
+    for (let n = 2; ; n++) if (!taken.has(`${base}-${n}`)) return `${base}-${n}`;
+  };
+  const loadImage = (file) =>
+    new Promise((res, rej) => {
+      const img = new Image();
+      img.onload = () => res(img);
+      img.onerror = () => rej(new Error('Not an image we can read'));
+      img.src = URL.createObjectURL(file);
+    });
+  const toBlob = (canvas, q) => new Promise((res) => canvas.toBlob(res, 'image/jpeg', q));
+  const hash = (s) => [...s].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7) >>> 0;
+
+  // A port of scripts/photos/treat.py: warm grade, faded blacks, soft contrast,
+  // vignette, a faint light leak and film grain.
+  function treat(ctx, w, h, key) {
+    const im = ctx.getImageData(0, 0, w, h);
+    const a = im.data;
+    let seed = hash(key);
+    const rnd = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+    const gauss = () => Math.sqrt(-2 * Math.log(rnd() || 1e-9)) * Math.cos(2 * Math.PI * rnd());
+    const side = hash(key + 'leak') % 4;
+    const S = (x) => {
+      x = Math.min(1, Math.max(0, x));
+      x = x + 0.1 * Math.sin(2 * Math.PI * x) * -0.35 + 0.06 * (x - 0.5);
+      return 0.09 + x * 0.86;
+    };
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4;
+        let r = (a[i] / 255) * 1.06, g = a[i + 1] / 255, b = (a[i + 2] / 255) * 0.88;
+        const l = 0.299 * r + 0.587 * g + 0.114 * b;
+        r = S(l + (r - l) * 0.88) + 0.012;
+        g = S(l + (g - l) * 0.88);
+        b = S(l + (b - l) * 0.88) - 0.01;
+        const rr = Math.sqrt(((x - w / 2) / (w / 2)) ** 2 + ((y - h / 2) / (h / 2)) ** 2) / Math.SQRT2;
+        const v = 1.06 - 0.32 * rr ** 2.2;
+        r *= v; g *= v; b *= v;
+        const t = [x / w, 1 - x / w, y / h, 1 - y / h][side];
+        const glow = Math.max(0, Math.min(1, 1 - t / 0.35)) ** 2 * 0.3;
+        r = 1 - (1 - r) * (1 - glow);
+        g = 1 - (1 - g) * (1 - glow * 0.55);
+        b = 1 - (1 - b) * (1 - glow * 0.2);
+        const n = Math.max(-0.5, Math.min(0.5, (gauss() * 40) / 255)) * 0.12;
+        a[i] = Math.max(0, Math.min(255, (r + n) * 255));
+        a[i + 1] = Math.max(0, Math.min(255, (g + n) * 255));
+        a[i + 2] = Math.max(0, Math.min(255, (b + n) * 255));
+      }
+    }
+    ctx.putImageData(im, 0, 0);
+  }
+
+  async function processFile(file, key, look) {
+    const img = await loadImage(file);
+    const W = 900;
+    const H = Math.round((img.naturalHeight * W) / img.naturalWidth);
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, W, H);
+    if (look) treat(ctx, W, H, key);
+    const photo = await toBlob(c, 0.82);
+    // Background: tiny, then scaled up, which blurs it (baked in: the app never blurs at runtime).
+    const bw = 320, bh = Math.round((H * bw) / W);
+    const tiny = document.createElement('canvas');
+    tiny.width = 24;
+    tiny.height = Math.max(1, Math.round((H * 24) / W));
+    const tctx = tiny.getContext('2d');
+    tctx.imageSmoothingQuality = 'high';
+    tctx.drawImage(c, 0, 0, tiny.width, tiny.height);
+    const bg = document.createElement('canvas');
+    bg.width = bw;
+    bg.height = bh;
+    const bctx = bg.getContext('2d');
+    bctx.imageSmoothingQuality = 'high';
+    bctx.filter = 'blur(6px)';
+    bctx.drawImage(tiny, -8, -8, bw + 16, bh + 16);
+    return { photo, bg: await toBlob(bg, 0.8), width: W, height: H };
+  }
+
+  async function uploadFiles(files) {
+    const done = [];
+    for (const file of files.filter((f) => f.type.startsWith('image/'))) {
+      const key = uniqueKey(slug(file.name));
+      toast(`Uploading ${key}…`);
+      try {
+        const out = await processFile(file, key, $('treat').checked);
+        const up = async (name, blob) => {
+          const { error } = await sb.storage.from('photos').upload(name, blob, { contentType: 'image/jpeg', cacheControl: '604800', upsert: false });
+          if (error) throw error;
+        };
+        await up(`${key}.jpg`, out.photo);
+        await up(`${key}-bg.jpg`, out.bg);
+        const row = { key, credit: null, tags: [], width: out.width, height: out.height };
+        const { error } = await sb.from('photos').insert(row);
+        if (error) throw error;
+        state.photos.unshift({ ...row, created_at: new Date().toISOString() });
+        local.set(key, URL.createObjectURL(out.photo));
+        local.set(key + '-bg', URL.createObjectURL(out.bg));
+        state.inStorage.add(key);
+        done.push(key);
+      } catch (e) {
+        toast(`${file.name}: ${e.message ?? e}`);
+      }
+    }
+    renderPhotos();
+    if (done.length) toast(`Uploaded ${done.length} photo${done.length > 1 ? 's' : ''}. Add a credit and tags by tapping one.`);
+    return done;
+  }
+  $('upload-input').addEventListener('change', (e) => uploadFiles([...e.target.files]));
+  const dz = $('dropzone');
+  dz.addEventListener('dragover', (e) => (e.preventDefault(), dz.classList.add('drag')));
+  dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+  dz.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dz.classList.remove('drag');
+    uploadFiles([...e.dataTransfer.files]);
+  });
+
+  // One-time: copy the photos bundled with the app into the library, as they are.
+  $('btn-import').addEventListener('click', async () => {
+    const todo = state.photos.filter((p) => !state.inStorage.has(p.key));
+    let n = 0;
+    for (const p of todo) {
+      try {
+        for (const bg of [false, true]) {
+          const blob = await (await fetch(seedUrl(p.key, bg))).blob();
+          const { error } = await sb.storage.from('photos').upload(`${p.key}${bg ? '-bg' : ''}.jpg`, blob, { contentType: 'image/jpeg', cacheControl: '604800', upsert: true });
+          if (error) throw error;
+        }
+        state.inStorage.add(p.key);
+        toast(`Copied ${++n} of ${todo.length}…`);
+      } catch (e) {
+        toast(`${p.key}: ${e.message ?? e}`);
+        break;
+      }
+    }
+    await loadPhotos();
+    renderPhotos();
+    toast(`Copied ${n} photos to the library.`);
+  });
+
+  start();
+}

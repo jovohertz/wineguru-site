@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>WineGuru admin</title>
+<link rel="icon" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<!-- Sign in: the same email code as the app. Only accounts in public.admins get further. -->
+<section id="signin" class="signin" hidden>
+  <div class="signin-card">
+    <div class="brand"><span class="glass-mark" aria-hidden="true"></span>WineGuru admin</div>
+    <form id="email-form">
+      <label for="email">Your WineGuru email</label>
+      <input id="email" type="email" autocomplete="email" required placeholder="you@example.com">
+      <button class="btn primary" type="submit">Send me a code</button>
+    </form>
+    <form id="code-form" hidden>
+      <label for="code">The 6-digit code we emailed you</label>
+      <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required placeholder="123456">
+      <button class="btn primary" type="submit">Sign in</button>
+      <button class="link" type="button" id="code-back">Use another email</button>
+    </form>
+    <p id="signin-msg" class="msg" role="status"></p>
+  </div>
+</section>
+
+<div id="app" class="app" hidden>
+  <aside class="side">
+    <div class="brand"><span class="glass-mark" aria-hidden="true"></span>WineGuru admin</div>
+    <nav class="tabs" aria-label="Sections">
+      <button class="tab on" data-view="lessons">Lessons</button>
+      <button class="tab" data-view="photos">Photos</button>
+    </nav>
+    <input id="lesson-search" class="search" type="search" placeholder="Search lessons">
+    <div id="lesson-list" class="list"></div>
+    <div class="side-foot"><span id="who"></span><button class="link" id="sign-out">Sign out</button></div>
+  </aside>
+
+  <main id="lessons-view" class="main">
+    <div id="empty" class="empty">Pick a lesson on the left.</div>
+    <div id="editor" hidden>
+      <header class="top">
+        <div class="top-title"><h1 id="ed-title"></h1><span id="ed-status" class="chip"></span><span id="ed-meta" class="muted"></span></div>
+        <div class="top-actions">
+          <span id="ed-dirty" class="dirty" role="status"></span>
+          <button class="btn" id="btn-history">History</button>
+          <button class="btn" id="btn-publish"></button>
+          <button class="btn primary" id="btn-save" disabled>Save</button>
+        </div>
+      </header>
+      <div id="problems" class="problems" hidden></div>
+      <div class="ed-body">
+        <div id="fields" class="fields"></div>
+        <div class="preview">
+          <div class="muted small" id="pv-label">Preview</div>
+          <div class="phone"><div id="pv" class="pv"></div></div>
+          <p class="muted small">A sketch of the card, not the exact app screen.</p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <main id="photos-view" class="main" hidden>
+    <header class="top">
+      <div class="top-title"><h1>Photos</h1><span id="ph-count" class="muted"></span></div>
+      <div class="top-actions">
+        <button class="btn" id="btn-import" hidden>Copy the app's photos to the library</button>
+        <label class="btn primary" for="upload-input">Upload photos</label>
+        <input id="upload-input" type="file" accept="image/*" multiple hidden>
+      </div>
+    </header>
+    <div class="ph-bar">
+      <input id="photo-search" class="search" type="search" placeholder="Search photos: grape, glass, food…">
+      <label class="check"><input type="checkbox" id="treat" checked> Give uploads the WineGuru look</label>
+    </div>
+    <div id="dropzone" class="grid-wrap"><div id="photo-grid" class="grid"></div></div>
+  </main>
+</div>
+
+<!-- Photo picker / photo details / history: one dialog element reused -->
+<dialog id="dialog"></dialog>
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="schema.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
