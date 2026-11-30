@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WineGuru · Learn wine in two minutes a day</title>
+<meta name="description" content="Short, beautiful wine lessons for iPhone. Two minutes a day, real photos, quick questions, and something to try at your next dinner.">
+<meta property="og:title" content="WineGuru · Learn wine in two minutes a day">
+<meta property="og:description" content="Short, beautiful wine lessons for iPhone. Coming soon.">
+<meta name="theme-color" content="#1E1813">
+<link rel="icon" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1E1813;--panel:#2A221B;--ink:#FBF7EE;--muted:rgba(251,247,238,.72);--line:rgba(251,247,238,.14);--fill:#F3E08A;--ruby:#9B2F3E}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--fill)}
+.top{max-width:1180px;margin:0 auto;padding:22px max(5vw,18px);display:flex;align-items:center;gap:12px}
+.brand{font:600 24px/1 Fraunces,Georgia,serif}
+.hero{position:relative;text-align:center;padding:clamp(36px,7vw,90px) max(5vw,18px) 0}
+.hero:before{content:"";position:absolute;left:50%;top:-260px;width:1100px;height:1000px;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(155,47,62,.34),rgba(30,24,19,0));pointer-events:none}
+.hero>*{position:relative}
+h1{font:600 clamp(40px,7.4vw,76px)/1.04 Fraunces,Georgia,serif;margin:0 auto 18px;max-width:14ch;text-wrap:balance;letter-spacing:-.5px}
+.sub{font-size:clamp(17px,2vw,20px);color:var(--muted);max-width:34em;margin:0 auto 28px}
+.badge{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 22px;border-radius:26px;border:1px solid rgba(251,247,238,.35);background:rgba(255,255,255,.06);font-weight:600}
+.badge svg{flex:none}
+.phones{display:flex;justify-content:center;align-items:flex-end;gap:clamp(12px,2.5vw,32px);margin:clamp(40px,6vw,72px) auto 0;max-width:1000px;padding-bottom:0}
+.phone{width:min(30%,280px);aspect-ratio:600/1299;border-radius:clamp(22px,3.4vw,40px);overflow:hidden;border:clamp(4px,.7vw,8px) solid #0c0a08;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08)}
+.phone img{width:100%;height:100%;object-fit:cover;display:block}
+.phone.mid{transform:translateY(-36px)}
+.features{max-width:1080px;margin:0 auto;padding:clamp(56px,8vw,110px) max(5vw,18px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.f{padding:24px;border-radius:20px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.f h2{font:600 24px/1.2 Fraunces,Georgia,serif;margin:0 0 8px}
+.f p{margin:0;color:var(--muted)}
+.cta{text-align:center;padding:0 max(5vw,18px) clamp(56px,8vw,100px)}
+.cta h2{font:600 clamp(30px,4.6vw,44px)/1.1 Fraunces,Georgia,serif;margin:0 0 18px}
+footer{border-top:1px solid var(--line);padding:28px max(5vw,18px) 40px;text-align:center;color:var(--muted);font-size:14px}
+footer nav{display:flex;justify-content:center;gap:22px;flex-wrap:wrap;margin-bottom:10px}
+footer a{color:var(--ink);text-decoration:none;font-weight:500;min-height:44px;display:inline-flex;align-items:center}
+@media(max-width:760px){.features{grid-template-columns:minmax(0,1fr)}.phones{gap:8px;margin-inline:-6vw}.phone{width:30%}.phone.mid{width:40%;transform:translateY(-14px)}}
+@media(prefers-reduced-motion:no-preference){.phone{animation:rise .8s ease-out both}.phone:nth-child(2){animation-delay:.1s}.phone:nth-child(3){animation-delay:.2s}@keyframes rise{from{opacity:0;translate:0 24px}}}
+</style>
+</head>
+<body>
+<header class="top">
+  <svg width="26" height="34" viewBox="0 0 200 260" aria-hidden="true"><path d="M36 20 H164 C164 100 140 150 100 150 C60 150 36 100 36 20 Z" fill="rgba(255,255,255,.07)"/><path d="M44 80 H156 C156 120 132 150 100 150 C68 150 44 120 44 80 Z" fill="#9B2F3E"/><path d="M36 20 H164 C164 100 140 150 100 150 C60 150 36 100 36 20 Z" fill="none" stroke="#FBF7EE" stroke-width="10" stroke-linejoin="round"/><path d="M100 150 V236 M64 240 H136" stroke="#FBF7EE" stroke-width="10" stroke-linecap="round" fill="none"/></svg>
+  <span class="brand">WineGuru</span>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>Learn wine in two minutes a day.</h1>
+    <p class="sub">Short, beautiful lessons that make every glass make sense. Real photos, quick questions, and something to try at your next dinner.</p>
+    <span class="badge">
+      <svg width="18" height="22" viewBox="0 0 17 20" aria-hidden="true"><path fill="#FBF7EE" d="M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9C3.6 4.8 1.9 5.8 1 7.4c-1.9 3.3-.5 8.1 1.3 10.8.9 1.3 1.9 2.7 3.3 2.7 1.3-.1 1.8-.9 3.4-.9s2 .9 3.4.8c1.4 0 2.3-1.3 3.2-2.6 1-1.5 1.4-2.9 1.4-3-.1 0-2.8-1-2.9-4.6zM11.6 3c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.3 2-1.1 3.1 1.1.1 2.3-.6 3-1.5z"/></svg>
+      Coming soon to iPhone
+    </span>
+    <div class="phones">
+      <div class="phone"><img src="/img/question.jpg" alt="A quick-pick question: which wine would make your mouth water more?" width="600" height="1299"></div>
+      <div class="phone mid"><img src="/img/home.jpg" alt="Today's lesson on the Home screen: Acidity, two minutes" width="600" height="1299"></div>
+      <div class="phone"><img src="/img/try-this.jpg" alt="Try this: order the creamy lobster pasta with a Sauvignon Blanc" width="600" height="1299"></div>
+    </div>
+  </section>
+
+  <section class="features" aria-label="What you get">
+    <div class="f"><h2>A lesson a day</h2><p>Two minutes each, from acidity and tannin to Pinot Noir and Champagne. Real photos, quick questions, nothing to memorise.</p></div>
+    <div class="f"><h2>Try it for real</h2><p>Every lesson ends with one thing to try at your next dinner, so what you learn shows up in the glass.</p></div>
+    <div class="f"><h2>Watch your palate grow</h2><p>Collect wine words, keep your streak and level up, from Curious Sipper to Grand Sommelier.</p></div>
+  </section>
+
+  <section class="cta">
+    <h2>Coming soon to the App Store.</h2>
+    <p class="sub" style="margin-bottom:0">Questions or early access: <a href="mailto:vonhertzen.jonas@gmail.com">vonhertzen.jonas@gmail.com</a></p>
+  </section>
+</main>
+
+<footer>
+  <nav aria-label="Legal"><a href="/privacy/">Privacy policy</a><a href="/terms/">Terms of use</a></nav>
+  <div>WineGuru · Jonas von Hertzen, Finland · 18+ only. Please enjoy wine responsibly.</div>
+</footer>
+</body>
+</html>
