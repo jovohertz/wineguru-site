@@ -700,6 +700,7 @@
   $('btn-import').addEventListener('click', async () => {
     const todo = state.photos.filter((p) => !state.inStorage.has(p.key));
     let n = 0;
+    let failed = '';
     for (const p of todo) {
       try {
         for (const bg of [false, true]) {
@@ -710,13 +711,14 @@
         state.inStorage.add(p.key);
         toast(`Copied ${++n} of ${todo.length}…`);
       } catch (e) {
-        toast(`${p.key}: ${e.message ?? e}`);
+        failed = `${p.key}: ${e.message ?? e}`;
         break;
       }
     }
     await loadPhotos();
     renderPhotos();
-    toast(`Copied ${n} photos to the library.`);
+    if (failed) alert(`Copied ${n} of ${todo.length}, then it stopped.\n\n${failed}`);
+    else toast(`Copied ${n} photos to the library.`);
   });
 
   start();
