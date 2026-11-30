@@ -517,14 +517,24 @@
     const tags = el('input', { 'aria-label': 'Tags' });
     tags.value = (p.tags ?? []).join(', ');
     const uses = usedIn(p.key);
+    const name = el('input', { 'aria-label': 'Name', spellcheck: 'false' });
+    name.value = p.key;
     d.append(
       el('div', { class: 'dlg-h' }, el('h2', { text: p.key }), el('button', { class: 'btn', text: 'Close', onclick: () => d.close() })),
       el('div', { class: 'detail' }, img, el('div', { class: 'meta' },
+        el('div', { class: 'lab muted small', text: 'Name (lowercase letters, numbers and dashes; lessons refer to it by this)' }), name,
         el('div', { class: 'lab muted small', text: 'Credit (where it came from)' }), credit,
         el('div', { class: 'lab muted small', text: 'Tags, for search (comma separated)' }), tags,
         el('div', { class: 'muted small', text: uses.length ? 'Used in: ' + uses.join(', ') : 'Not used in any lesson yet.' }),
         el('div', { class: 'muted small', text: `${p.width ?? '?'} × ${p.height ?? '?'} px · ${state.inStorage.has(p.key) ? 'in the library' : 'bundled with the app only'}` }),
-        el('div', { class: 'row' }, el('button', { class: 'btn primary', text: 'Save details', onclick: async () => {
+        el('div', { class: 'row' }, el('button', { class: 'btn primary', text: 'Save details', onclick: async (e) => {
+          const want = name.value.trim().toLowerCase().replace(/\s+/g, '-');
+          if (want !== p.key) {
+            e.target.disabled = true;
+            const ok = await renamePhoto(p, want);
+            e.target.disabled = false;
+            if (!ok) return;
+          }
           const patch = { credit: credit.value.trim() || null, tags: tags.value.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean) };
           const { error } = await sb.from('photos').update(patch).eq('key', p.key);
           if (error) return toast('Not saved: ' + error.message);
@@ -536,6 +546,69 @@
       )),
     );
     d.showModal();
+  }
+
+  // Renaming: move both files, rename the record, then point every lesson that uses it at the new name.
+  const PHOTO_FIELDS = new Set(['photo', 'sendPhoto']);
+  function swapKey(v, from, to) {
+    if (Array.isArray(v)) return v.map((x) => swapKey(x, from, to));
+    if (!v || typeof v !== 'object') return v;
+    const out = {};
+    for (const [k, x] of Object.entries(v)) {
+      if (PHOTO_FIELDS.has(k) && x === from) out[k] = to;
+      else if (k === 'photos' && Array.isArray(x)) out[k] = x.map((y) => (y === from ? to : y));
+      else out[k] = swapKey(x, from, to);
+    }
+    return out;
+  }
+  async function renamePhoto(p, to) {
+    const from = p.key;
+    if (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(to)) return alert('A name is 1 to 40 characters: lowercase letters, numbers and dashes, starting with a letter or number.'), false;
+    if (state.photos.some((x) => x.key === to)) return alert(`There is already a photo called "${to}".`), false;
+    if (!state.inStorage.has(from)) return alert('This photo is only bundled with the app so far. Press "Copy the app\'s photos to the library" first, then rename it.'), false;
+    const users = [...state.contents].filter(([, c]) => JSON.stringify(swapKey(c, from, to)) !== JSON.stringify(c)).map(([id]) => id);
+    if (state.current && users.includes(state.current.id) && dirty()) return alert('Save or undo your changes to the open lesson first: it uses this photo.'), false;
+    const live = users.filter((id) => state.lessons.get(id)?.status === 'published').length;
+    if (users.length && !confirm(`Rename "${from}" to "${to}"?\n\n${users.length} lesson${users.length > 1 ? 's' : ''} use it${live ? ` (${live} live)` : ''} and will be updated to the new name.`)) return false;
+    const bucket = sb.storage.from('photos');
+    // 1. Files. If the second move fails, put the first back so nothing is half-renamed.
+    let r = await bucket.move(`${from}.jpg`, `${to}.jpg`);
+    if (r.error) return alert('Could not rename the file: ' + r.error.message), false;
+    r = await bucket.move(`${from}-bg.jpg`, `${to}-bg.jpg`);
+    if (r.error) {
+      await bucket.move(`${to}.jpg`, `${from}.jpg`);
+      return alert('Could not rename the background file: ' + r.error.message), false;
+    }
+    // 2. The record.
+    const { error } = await sb.from('photos').update({ key: to }).eq('key', from);
+    if (error) {
+      await bucket.move(`${to}.jpg`, `${from}.jpg`);
+      await bucket.move(`${to}-bg.jpg`, `${from}-bg.jpg`);
+      return alert('Could not rename it: ' + error.message), false;
+    }
+    p.key = to;
+    state.inStorage.delete(from);
+    state.inStorage.add(to);
+    for (const sfx of ['', '-bg']) if (local.has(from + sfx)) local.set(to + sfx, local.get(from + sfx));
+    // 3. Lessons, read fresh so no one else's edit is lost. Each save keeps the old version in History.
+    const failed = [];
+    for (const id of users) {
+      const { data, error: e1 } = await sb.from('lessons').select('content').eq('id', id).single();
+      const content = e1 ? null : swapKey(data.content, from, to);
+      const e2 = content ? (await sb.from('lessons').update({ content }).eq('id', id)).error : e1;
+      if (e2) failed.push(`${state.lessons.get(id)?.title ?? id}: ${e2.message}`);
+      else {
+        state.contents.set(id, content);
+        if (state.current?.id === id) {
+          state.current.content = JSON.parse(JSON.stringify(content));
+          state.current.saved = JSON.stringify(content);
+          renderEditor();
+        }
+      }
+    }
+    if (failed.length) alert(`Renamed, but these lessons still use "${from}" and show no photo until you pick it again:\n\n${failed.join('\n')}`);
+    else toast(users.length ? `Renamed, and ${users.length} lesson${users.length > 1 ? 's' : ''} updated.` : 'Renamed.');
+    return true;
   }
 
   // The picker: choose a library photo for a slot (or upload one and pick it).
@@ -572,7 +645,7 @@
   }
 
   /* ---------- Uploading: the WineGuru look + the blurred background, made here ---------- */
-  const slug = (name) => name.toLowerCase().replace(/\.[a-z0-9]+$/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 56) || 'photo';
+  const slug = (name) => name.toLowerCase().replace(/\.[a-z0-9]+$/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 36).replace(/-+$/, '') || 'photo';
   const uniqueKey = (base) => {
     const taken = new Set(state.photos.map((p) => p.key));
     if (!taken.has(base)) return base;
