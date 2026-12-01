@@ -222,7 +222,7 @@
 
   // Field labels, and keys that are structure rather than copy.
   const LABEL = {
-    title: 'Title', subject: 'Subject (small line above the title on Home)', promise: 'Promise (title card and Home)', text: 'Text', highlight: 'Highlighted words (must be in the text)', body: 'Body',
+    title: 'Title', subject: 'Subject (small line above the title on Home)', promise: 'Promise (under the title on Home and the first screen; add something new, don\'t repeat the title)', text: 'Text', highlight: 'Highlighted words (must be in the text)', body: 'Body',
     question: 'Question', label: 'Label', detail: 'Detail', why: 'Why it is wrong', bonus: 'Extra line when right', headline: 'Headline',
     explanation: 'Explanation', feedback: 'Feedback', minLabel: 'Left end', maxLabel: 'Right end', statement: 'Statement', lead: 'Lead (when)',
     task: 'Task (**bold** for highlights)', notice: 'What to notice', word: 'Word as it appears in the card', term: 'Collected as',
