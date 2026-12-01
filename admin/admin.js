@@ -130,9 +130,34 @@
     state.photos = data;
     const { data: files } = await sb.storage.from('photos').list('', { limit: 1000 });
     state.inStorage = new Set((files ?? []).map((f) => f.name.replace(/\.jpg$/, '')).filter((n) => !n.endsWith('-bg')));
+    await recoverUnfinished();
     const missing = state.photos.filter((p) => !state.inStorage.has(p.key)).length;
     $('btn-import').hidden = missing === 0;
     $('btn-import').textContent = `Copy the app's ${missing} photos to the library`;
+  }
+
+  // An upload is two files, then a record. If the page was left in between, the
+  // files are in the library with no record, so the photo is invisible here:
+  // add the record now (the size is read from the file itself).
+  async function recoverUnfinished() {
+    const known = new Set(state.photos.map((p) => p.key));
+    const orphans = [...state.inStorage].filter((k) => !known.has(k) && /^[a-z0-9][a-z0-9-]{0,63}$/.test(k));
+    let n = 0;
+    for (const key of orphans) {
+      const size = await new Promise((res) => {
+        const img = new Image();
+        img.onload = () => res({ width: img.naturalWidth, height: img.naturalHeight });
+        img.onerror = () => res(null);
+        img.src = photoUrl(key);
+      });
+      if (!size) continue;
+      const row = { key, credit: null, tags: [], ...size };
+      const { error } = await sb.from('photos').insert(row);
+      if (error) continue;
+      state.photos.unshift({ ...row, created_at: new Date().toISOString() });
+      n++;
+    }
+    if (n) toast(`Finished ${n} upload${n > 1 ? 's' : ''} that had been cut off. Give ${n > 1 ? 'them' : 'it'} a name and tags.`);
   }
 
   /* ---------- Views ---------- */
@@ -187,8 +212,9 @@
 
   /* ---------- Editor ---------- */
   const dirty = () => state.current && JSON.stringify(state.current.content) !== state.current.saved;
+  let uploading = 0;
   window.addEventListener('beforeunload', (e) => {
-    if (dirty()) e.preventDefault();
+    if (dirty() || uploading) e.preventDefault();
   });
 
   async function openLesson(id) {
@@ -647,7 +673,7 @@
   /* ---------- Uploading: the WineGuru look + the blurred background, made here ---------- */
   const slug = (name) => name.toLowerCase().replace(/\.[a-z0-9]+$/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 36).replace(/-+$/, '') || 'photo';
   const uniqueKey = (base) => {
-    const taken = new Set(state.photos.map((p) => p.key));
+    const taken = new Set([...state.photos.map((p) => p.key), ...state.inStorage]);
     if (!taken.has(base)) return base;
     for (let n = 2; ; n++) if (!taken.has(`${base}-${n}`)) return `${base}-${n}`;
   };
@@ -730,21 +756,24 @@
     return { photo, bg: await toBlob(bg, 0.8), width: W, height: H };
   }
 
+  const within = (ms, step, p) =>
+    Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(`${step} took too long. Close other admin tabs, reload, and try again.`)), ms))]);
   async function uploadFiles(files) {
     const done = [];
+    uploading++;
     for (const file of files.filter((f) => f.type.startsWith('image/'))) {
       const key = uniqueKey(slug(file.name));
       toast(`Uploading ${key}…`);
       try {
         const out = await processFile(file, key, $('treat').checked);
         const up = async (name, blob) => {
-          const { error } = await sb.storage.from('photos').upload(name, blob, { contentType: 'image/jpeg', cacheControl: '604800', upsert: false });
+          const { error } = await within(60000, `Uploading ${name}`, sb.storage.from('photos').upload(name, blob, { contentType: 'image/jpeg', cacheControl: '604800', upsert: false }));
           if (error) throw error;
         };
         await up(`${key}.jpg`, out.photo);
         await up(`${key}-bg.jpg`, out.bg);
         const row = { key, credit: null, tags: [], width: out.width, height: out.height };
-        const { error } = await sb.from('photos').insert(row);
+        const { error } = await within(30000, 'Adding it to the library', sb.from('photos').insert(row));
         if (error) throw error;
         state.photos.unshift({ ...row, created_at: new Date().toISOString() });
         local.set(key, URL.createObjectURL(out.photo));
@@ -755,6 +784,7 @@
         toast(`${file.name}: ${e.message ?? e}`);
       }
     }
+    uploading--;
     renderPhotos();
     if (done.length) toast(`Uploaded ${done.length} photo${done.length > 1 ? 's' : ''}. Add a credit and tags by tapping one.`);
     return done;
