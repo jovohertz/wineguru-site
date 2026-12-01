@@ -164,6 +164,7 @@ var WGSchema = (() => {
     if (!(isObj(rl) && isStr(rl.label, 40) && isStr(rl.lead) && isStr(rl.task) && isStr(rl.notice))) p.push(at("realLife card incomplete"));
     if (!(Array.isArray(l.takeaways) && l.takeaways.length === 3 && l.takeaways.every((t) => isStr(t)))) p.push(at("needs exactly 3 takeaways"));
     if (l.promise !== void 0 && !isStr(l.promise, 110)) p.push(at("promise: one short line (110 characters at most)"));
+    if (l.subject !== void 0 && !isStr(l.subject, 30)) p.push(at("subject: a few words (30 characters at most)"));
     if (l.bridge !== void 0) {
       const b = l.bridge;
       if (!(typeof (b == null ? void 0 : b.after) === "string" && /^[a-z0-9-]{1,60}$/.test(b.after) && isStr(b.text, 80))) p.push(at("bridge: { after: lesson id, text: one short line }"));

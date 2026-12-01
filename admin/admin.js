@@ -222,7 +222,7 @@
 
   // Field labels, and keys that are structure rather than copy.
   const LABEL = {
-    title: 'Title', promise: 'Promise (title card and Home)', text: 'Text', highlight: 'Highlighted words (must be in the text)', body: 'Body',
+    title: 'Title', subject: 'Subject (small line above the title on Home)', promise: 'Promise (title card and Home)', text: 'Text', highlight: 'Highlighted words (must be in the text)', body: 'Body',
     question: 'Question', label: 'Label', detail: 'Detail', why: 'Why it is wrong', bonus: 'Extra line when right', headline: 'Headline',
     explanation: 'Explanation', feedback: 'Feedback', minLabel: 'Left end', maxLabel: 'Right end', statement: 'Statement', lead: 'Lead (when)',
     task: 'Task (**bold** for highlights)', notice: 'What to notice', word: 'Word as it appears in the card', term: 'Collected as',
@@ -231,7 +231,7 @@
   const GROUP = { right: 'When right', wrong: 'When wrong', low: 'Answer too low', high: 'Answer too high', bridge: 'Bridge from the previous lesson', realLife: 'Try this' };
   const HIDDEN = new Set(['id', 'type', 'swatch', 'placeholder', 'scale', 'card', 'category', 'correctId', 'tint', 'depth', 'number', 'minutes', 'tags', 'after', 'illustration', 'secondary', 'primary', 'schema_version']);
   const BIG = new Set(['text', 'title', 'question', 'statement', 'headline']);
-  const ORDER = ['title', 'text', 'highlight', 'question', 'statement', 'fact', 'body', 'label', 'detail', 'why', 'minLabel', 'maxLabel', 'stops', 'correctRange', 'options', 'items', 'lead', 'task', 'notice', 'word', 'term', 'definition', 'right', 'wrong', 'low', 'high', 'bonus', 'headline', 'explanation', 'feedback', 'photo', 'photos'];
+  const ORDER = ['subject', 'title', 'text', 'highlight', 'question', 'statement', 'fact', 'body', 'label', 'detail', 'why', 'minLabel', 'maxLabel', 'stops', 'correctRange', 'options', 'items', 'lead', 'task', 'notice', 'word', 'term', 'definition', 'right', 'wrong', 'low', 'high', 'bonus', 'headline', 'explanation', 'feedback', 'photo', 'photos'];
   const ord = (k) => (ORDER.indexOf(k) === -1 ? 99 : ORDER.indexOf(k));
   const TYPE = { hook: 'Hook', statement: 'Statement', teaching: 'Teaching', pickOne: 'Quick pick', slider: 'Slider', reveal: 'Tap to reveal', mythOrFact: 'Myth or fact' };
 
@@ -352,7 +352,7 @@
     const scroll = box.scrollTop;
     box.textContent = '';
     const top = {};
-    for (const k of ['title', 'promise', 'photo', 'sendPhoto', 'bridge']) if (k in l) top[k] = l[k];
+    for (const k of ['subject', 'title', 'promise', 'photo', 'sendPhoto', 'bridge']) if (k in l) top[k] = l[k];
     box.append(section('Title card', fieldsFor(top, []).map((n) => n), -1));
     // fieldsFor(top) edits copies for bridge; point bridge edits at the real object
     l.cards.forEach((c, i) => box.append(section(`${i + 1} · ${TYPE[c.type] ?? c.type}`, fieldsFor(c, ['cards', i]), i)));
