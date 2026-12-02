@@ -602,10 +602,49 @@
           d.close();
           renderPhotos();
           toast('Photo details saved.');
-        } })),
+        } }), el('button', { class: 'btn', type: 'button', text: 'Replace image…', onclick: () => replaceImage(p, img, credit) })),
       )),
     );
     d.showModal();
+  }
+
+  // Replacing: a new picture under the same name, so every lesson that uses it gets the new one.
+  // The look (and the blurred background) is made the same way as for an upload.
+  function replaceImage(p, img, credit) {
+    const pick = el('input', { type: 'file', accept: 'image/*', hidden: true });
+    pick.addEventListener('change', async () => {
+      const file = pick.files[0];
+      if (!file) return;
+      const uses = usedIn(p.key);
+      if (uses.length && !confirm(`Replace "${p.key}"? It is used in ${uses.length} lesson${uses.length > 1 ? 's' : ''}, which will show the new picture. Phones that already showed the old one may keep it for a few days.`)) return;
+      toast(`Replacing ${p.key}…`);
+      uploading++;
+      try {
+        const look = $('treat').checked;
+        const out = await processFile(file, p.key, look);
+        for (const [name, blob] of [[`${p.key}.jpg`, out.photo], [`${p.key}-bg.jpg`, out.bg]]) {
+          const { error } = await within(60000, `Uploading ${name}`, sb.storage.from('photos').upload(name, blob, { contentType: 'image/jpeg', cacheControl: '3600', upsert: true }));
+          if (error) throw error;
+        }
+        const { error } = await sb.from('photos').update({ width: out.width, height: out.height }).eq('key', p.key);
+        if (error) throw error;
+        Object.assign(p, { width: out.width, height: out.height });
+        local.set(p.key, URL.createObjectURL(out.photo));
+        local.set(p.key + '-bg', URL.createObjectURL(out.bg));
+        state.inStorage.add(p.key);
+        img.style.backgroundImage = `url("${showUrl(p.key)}")`;
+        // Suggest a credit from a stock site's file name (pexels-name-123.jpg); saved with Save details.
+        const src = file.name.match(/^(pexels|pixabay|unsplash)[-_]/i);
+        if (src) credit.value = `${src[1][0].toUpperCase()}${src[1].slice(1).toLowerCase()}: ${file.name}`;
+        renderPhotos();
+        toast(`Replaced${look ? ', with the WineGuru look' : ''}.${src ? ' Check the credit and press Save details.' : ''}`);
+      } catch (e) {
+        toast(`Not replaced: ${e.message ?? e}`);
+      } finally {
+        uploading--;
+      }
+    });
+    pick.click();
   }
 
   // Renaming: move both files, rename the record, then point every lesson that uses it at the new name.
