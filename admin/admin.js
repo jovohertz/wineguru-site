@@ -257,7 +257,7 @@
   const GROUP = { right: 'When right', wrong: 'When wrong', low: 'Answer too low', high: 'Answer too high', bridge: 'Bridge from the previous lesson', realLife: 'Try this' };
   const HIDDEN = new Set(['id', 'type', 'swatch', 'placeholder', 'scale', 'card', 'category', 'correctId', 'tint', 'depth', 'number', 'minutes', 'tags', 'after', 'illustration', 'secondary', 'primary', 'schema_version']);
   const BIG = new Set(['text', 'title', 'question', 'statement', 'headline']);
-  const ORDER = ['subject', 'title', 'text', 'highlight', 'question', 'statement', 'fact', 'body', 'label', 'detail', 'why', 'minLabel', 'maxLabel', 'stops', 'correctRange', 'options', 'items', 'lead', 'task', 'notice', 'word', 'term', 'definition', 'right', 'wrong', 'low', 'high', 'bonus', 'headline', 'explanation', 'feedback', 'photo', 'photos'];
+  const ORDER = ['subject', 'title', 'text', 'highlight', 'question', 'statement', 'fact', 'body', 'points', 'label', 'detail', 'why', 'minLabel', 'maxLabel', 'stops', 'correctRange', 'options', 'items', 'lead', 'task', 'notice', 'word', 'term', 'definition', 'right', 'wrong', 'low', 'high', 'bonus', 'headline', 'explanation', 'feedback', 'photo', 'photos'];
   const ord = (k) => (ORDER.indexOf(k) === -1 ? 99 : ORDER.indexOf(k));
   const TYPE = { hook: 'Hook', statement: 'Statement', teaching: 'Teaching', pickOne: 'Quick pick', slider: 'Slider', reveal: 'Tap to reveal', mythOrFact: 'Myth or fact' };
 
@@ -284,6 +284,29 @@
     return el('div', { class: `f ${BIG.has(key) ? 'big' : ''}` }, el('div', { class: 'lab', text: LABEL[key] ?? key }), ta);
   }
 
+  // The list on a teaching card: each point is a bold word or two and a one-line detail.
+  function pointsEditor(card, pts, path) {
+    const g = el('div', { class: 'group' }, el('div', { class: 'group-h', text: 'List (2 to 5 points, shown without bullets)' }));
+    pts.forEach((pt, i) => {
+      const label = textField([...path, i, 'label'], 'label', pt.label ?? '');
+      label.querySelector('.lab').textContent = `Point ${i + 1}: bold words`;
+      const detail = textField([...path, i, 'detail'], 'detail', pt.detail ?? '');
+      detail.querySelector('.lab').textContent = 'Detail line';
+      const rm = el('button', { class: 'x', type: 'button', text: 'Remove point', onclick: () => {
+        pts.splice(i, 1);
+        if (!pts.length) delete card.points;
+        changed();
+      } });
+      g.append(el('div', { class: 'point' }, label, detail, rm));
+    });
+    if (pts.length < 5) g.append(el('button', { class: 'btn', type: 'button', text: '+ Add point', onclick: () => (pts.push({ label: '', detail: '' }), changed()) }));
+    return g;
+  }
+  // After a change to the shape (not just text): refresh the editor, the header and the preview.
+  function changed() {
+    renderEditor();
+  }
+
   function photoSlot(key, onPick, onRemove, caption) {
     const b = el('button', { class: `pic ${key ? 'has' : ''}`, type: 'button', title: key ? `Change photo (${key})` : 'Choose a photo', text: key ? '' : '+' });
     if (key) b.style.backgroundImage = `url("${showUrl(key)}")`;
@@ -294,6 +317,13 @@
   // Renders every piece of copy in obj, in a friendly order. Structure stays as it is.
   function fieldsFor(obj, path) {
     const out = [];
+    // A teaching card without a list can get one (for a real list of parallel things).
+    if (obj.type === 'teaching' && !obj.points) {
+      out.push(el('div', { class: 'f' }, el('button', { class: 'btn', type: 'button', text: '+ Add a list under the text', onclick: () => {
+        obj.points = [{ label: '', detail: '' }, { label: '', detail: '' }];
+        changed();
+      } })));
+    }
     // A teaching card without a photo still gets a slot to add one.
     if (obj.type === 'teaching' && !('photo' in obj) && !('photos' in obj)) {
       out.push(el('div', { class: 'f' }, el('div', { class: 'lab', text: 'Photo' }), el('div', { class: 'slots' }, photoSlot(null, (key) => (setAt([...path, 'photo'], key), renderEditor())))));
@@ -339,6 +369,8 @@
           f.querySelector('.lab').textContent = `${name} ${i + 1}`;
           return f;
         })));
+      } else if (k === 'points' && Array.isArray(v)) {
+        out.push(pointsEditor(obj, v, p));
       } else if (Array.isArray(v)) {
         const name = { options: 'Option', items: 'Item', keywords: 'Wine word', recap: 'Myth or fact', cards: 'Card' }[k] ?? 'Entry';
         v.forEach((item, i) => {
@@ -416,7 +448,9 @@
     } else if (card) {
       const photo = card.photo ?? card.photos?.[0] ?? l.photo;
       if (card.type === 'hook') pv.append(hero(l.photo), txt(el('div', { class: 'h xl', text: card.text })));
-      else if (card.type === 'teaching') pv.append(hero(photo), txt(el('div', { class: 'h', text: card.title }), el('div', { class: 'b', text: card.body })));
+      else if (card.type === 'teaching')
+        pv.append(hero(photo), txt(el('div', { class: 'h', text: card.title }), el('div', { class: 'b', text: card.body }),
+          ...(card.points ?? []).map((pt) => el('div', { class: 'pt' }, el('strong', { text: pt.label }), el('div', { text: pt.detail })))));
       else if (card.type === 'statement') {
         const h = el('div', { class: 'h xl' });
         const at = card.highlight ? card.text.indexOf(card.highlight) : -1;

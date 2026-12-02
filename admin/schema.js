@@ -117,6 +117,18 @@ var WGSchema = (() => {
             break;
           case "teaching":
             if (!isStr(c.title) || !isStr(c.body)) p.push(at(`${ct}: teaching needs title and body`));
+            if (c.points !== void 0) {
+              const pts = c.points;
+              if (!Array.isArray(pts) || pts.length < 2 || pts.length > 5) p.push(at(`${ct}: a list has 2 to 5 points`));
+              else {
+                if (!isStr(c.body, 90)) p.push(at(`${ct}: with a list, the body is a short intro (90 characters at most)`));
+                pts.forEach((x, j) => {
+                  const pt = x;
+                  if (!isStr(pt == null ? void 0 : pt.label, 24)) p.push(at(`${ct}: point ${j + 1} needs a short bold label (24 characters at most)`));
+                  if (!isStr(pt == null ? void 0 : pt.detail, 48)) p.push(at(`${ct}: point ${j + 1} needs a one-line detail (48 characters at most)`));
+                });
+              }
+            }
             if (c.photo !== void 0 && !(typeof c.photo === "string" && /^[a-z0-9-]{1,40}$/.test(c.photo))) p.push(at(`${ct}: photo must be a short photo key`));
             if (c.photos !== void 0 && !(Array.isArray(c.photos) && c.photos.length >= 2 && c.photos.length <= 3 && c.photos.every((k) => typeof k === "string" && /^[a-z0-9-]{1,40}$/.test(k))))
               p.push(at(`${ct}: photos must be 2 or 3 short photo keys`));
