@@ -147,3 +147,6 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
 .point { border-top: 1px solid rgba(255,255,255,.08); padding-top: 8px; margin-top: 8px; }
 .pv .pt { margin-top: 8px; font-size: 12px; line-height: 1.35; color: rgba(251,247,238,.62); }
 .pv .pt strong { display: block; color: #FBF7EE; font-size: 13px; }
+
+/* Difficulty label in the lesson list */
+.li .diff { font-size: 11px; color: #8a7f74; margin-left: auto; padding-right: 6px; white-space: nowrap; }

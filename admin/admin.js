@@ -204,6 +204,7 @@
           },
           el('span', { class: 'num', text: String(r.no) }),
           el('span', { class: 't', text: title }),
+          r.db ? el('span', { class: 'diff', text: DIFFICULTY[state.contents.get(r.id)?.depth] ?? '' }) : null,
           el('span', { class: `chip ${status}`, text: label }),
         ),
       );
@@ -211,6 +212,17 @@
   }
 
   /* ---------- Editor ---------- */
+  // Lesson difficulty, as users will see it. Stored as depth 1–3.
+  const DIFFICULTY = { 1: 'Entry', 2: 'Intermediate', 3: 'Pro' };
+  function difficultyField(l) {
+    const sel = el('select', { 'aria-label': 'Difficulty' }, Object.entries(DIFFICULTY).map(([v, t]) => el('option', { value: v, text: t })));
+    sel.value = String(l.depth ?? 1);
+    sel.addEventListener('change', () => {
+      l.depth = Number(sel.value);
+      renderHeader();
+    });
+    return el('div', { class: 'f' }, el('div', { class: 'lab', text: 'Difficulty (Entry and Intermediate can be a first lesson; Pro never is)' }), sel);
+  }
   const dirty = () => state.current && JSON.stringify(state.current.content) !== state.current.saved;
   let uploading = 0;
   window.addEventListener('beforeunload', (e) => {
@@ -411,7 +423,7 @@
     box.textContent = '';
     const top = {};
     for (const k of ['subject', 'title', 'promise', 'photo', 'sendPhoto', 'bridge']) if (k in l) top[k] = l[k];
-    box.append(section('Title card', fieldsFor(top, []).map((n) => n), -1));
+    box.append(section('Title card', [difficultyField(l), ...fieldsFor(top, [])], -1));
     // fieldsFor(top) edits copies for bridge; point bridge edits at the real object
     l.cards.forEach((c, i) => box.append(section(`${i + 1} · ${TYPE[c.type] ?? c.type}`, fieldsFor(c, ['cards', i]), i)));
     if (l.realLife) box.append(section('Try this', fieldsFor(l.realLife, ['realLife']), 100));
@@ -489,7 +501,8 @@
     const c = state.current;
     if (!check(c.content)) return;
     $('btn-save').disabled = true;
-    const { error } = await sb.from('lessons').update({ content: c.content, title: c.content.title }).eq('id', c.id);
+    // depth has its own column too (the app's catalog reads it): keep both in step.
+    const { error } = await sb.from('lessons').update({ content: c.content, title: c.content.title, depth: c.content.depth ?? 1 }).eq('id', c.id);
     if (error) {
       $('btn-save').disabled = false;
       return toast('Not saved: ' + error.message);
