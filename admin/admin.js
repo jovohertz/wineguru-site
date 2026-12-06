@@ -185,15 +185,31 @@
     ['sweetness', 'Sweetness', 'Bone dry', 'Lusciously sweet'],
   ];
   const CARD_FIELDS = [
+    ['blurb', 'One line (shown when tapped on a chart)', 'text'],
+    ['origin', 'Comes from', 'text'],
     ['sayIt', 'Say it (pronunciation)', 'text'],
-    ['aromas', 'Smells like (comma-separated)', 'list'],
-    ['regions', 'Grows in (comma-separated)', 'list'],
+    ['story', 'Its story (two or three sentences)', 'long'],
+    ['didYouKnow', 'Did you know?', 'long'],
+    ['aromaGroups', 'Flavours: Group: note 3, note 2; Group: note 1 (3 = most noticeable)', 'aromas'],
+    ['alcohol', 'Alcohol, 1 (low) to 5 (high)', 'level'],
+    ['regions', 'Where to find it (comma-separated)', 'list'],
     ['pairs', 'Goes with (comma-separated)', 'list'],
     ['serve', 'Serve at', 'text'],
     ['glass', 'Glass', 'text'],
-    ['alcohol', 'Alcohol', 'text'],
     ['tip', 'Tip (one line)', 'text'],
   ];
+  // "Fruit: Cherry 3, Raspberry 2; Earth: Mushroom 2" <-> [{group, notes: [[name, n]]}]
+  const aromasToText = (groups) => (groups ?? []).map((g) => `${g.group}: ${g.notes.map(([n, i]) => `${n} ${i}`).join(', ')}`).join('; ');
+  const textToAromas = (t) =>
+    t.split(';').map((part) => {
+      const [group, rest] = part.split(':');
+      if (!group?.trim() || !rest) return null;
+      const notes = rest.split(',').map((x) => x.trim()).filter(Boolean).map((x) => {
+        const m = x.match(/^(.*?)\s+([1-3])$/);
+        return m ? [m[1].trim(), Number(m[2])] : [x, 2];
+      });
+      return notes.length ? { group: group.trim(), notes } : null;
+    }).filter(Boolean);
   const DOTS = { red: '#C2475A', white: '#D9C27A', sparkling: '#E6D9A8', sweet: '#C98A2E' };
   state.sheets = []; // rows of public.sheet_items
   state.sheetSel = null; // id
@@ -289,7 +305,33 @@
     };
     ub.addEventListener('input', () => ((r.unlocked_by = ub.value.split(',').map((x) => x.trim()).filter(Boolean)), dirty(), showUb()));
     showUb();
-    box.append(el('div', { class: 'f' }, el('label', { text: 'Placed by finishing any of these lessons' }), ub, ubHint));
+    box.append(el('div', { class: 'f' }, el('label', { text: r.kind === 'grape' ? 'Grape card collected by finishing any of these lessons' : 'Shown as studied after any of these lessons' }), ub, ubHint));
+    if (r.kind === 'grape') {
+      const li = el('input', { type: 'text', value: (r.lesson_ids ?? []).join(', '), placeholder: 'lesson ids that cover this grape' });
+      const liHint = el('div', { class: 'muted small' });
+      const showLi = () => {
+        const ids = li.value.split(',').map((x) => x.trim()).filter(Boolean);
+        liHint.textContent = ids.length ? ids.map((id) => (lessonTitle(id) ? `✓ ${lessonTitle(id)}` : `✗ ${id}: no such lesson`)).join(' · ') : 'None yet.';
+        liHint.classList.toggle('bad', ids.some((id) => !lessonTitle(id)));
+      };
+      li.addEventListener('input', () => ((r.lesson_ids = li.value.split(',').map((x) => x.trim()).filter(Boolean)), dirty(), showLi()));
+      showLi();
+      box.append(el('div', { class: 'f' }, el('label', { text: 'Lessons with this grape (listed on its card)' }), li, liHint));
+      // Ageing window: best from, best until, the best ones up to (years after the vintage).
+      const ag = r.ageing ?? [null, null, null];
+      const ageInput = (i, label) => {
+        const x = el('input', { type: 'number', min: 0, max: 60, value: ag[i] ?? '', 'aria-label': label });
+        x.addEventListener('input', () => {
+          const v = [0, 1, 2].map((k) => Number(box.querySelector(`[data-age="${k}"]`).value));
+          r.ageing = v.every((n) => Number.isFinite(n)) && box.querySelector('[data-age="0"]').value !== '' ? v : null;
+          dirty();
+        });
+        x.dataset.age = i;
+        return field(label, x);
+      };
+      box.append(el('div', { class: 'card-h', style: 'margin-top:18px', text: 'When to open (years after the vintage)' }),
+        el('div', { class: 'sh-grid sh-grid3' }, ageInput(0, 'Best from'), ageInput(1, 'Best until'), ageInput(2, 'The best ones up to')));
+    }
 
     // Scales: a slider each, with the item shown among the others on that scale.
     box.append(el('div', { class: 'card-h', style: 'margin-top:18px', text: 'On the scales (0 = low, 100 = high)' }));
@@ -318,14 +360,20 @@
       r.card = r.card ?? {};
       const grid = el('div', { class: 'sh-grid' });
       for (const [k, label, kind] of CARD_FIELDS) {
-        const i = el('input', { type: 'text', value: kind === 'list' ? (r.card[k] ?? []).join(', ') : r.card[k] ?? '' });
+        const value = kind === 'list' ? (r.card[k] ?? []).join(', ') : kind === 'aromas' ? aromasToText(r.card[k]) : r.card[k] ?? '';
+        const i = kind === 'long' || kind === 'aromas' ? el('textarea', { rows: 3 }) : el('input', { type: kind === 'level' ? 'number' : 'text', min: 1, max: 5, value });
+        if (i.tagName === 'TEXTAREA') i.value = value;
         i.addEventListener('input', () => {
           if (kind === 'list') r.card[k] = i.value.split(',').map((x) => x.trim()).filter(Boolean);
+          else if (kind === 'aromas') r.card[k] = textToAromas(i.value);
+          else if (kind === 'level') i.value ? (r.card[k] = Math.max(1, Math.min(5, Number(i.value)))) : delete r.card[k];
           else if (i.value.trim()) r.card[k] = i.value;
           else delete r.card[k];
           dirty();
         });
-        grid.append(field(label, i));
+        const f = field(label, i);
+        if (kind === 'long' || kind === 'aromas') f.classList.add('wide');
+        grid.append(f);
       }
       box.append(grid);
     }
@@ -357,7 +405,11 @@
     const row = {
       name: r.name.trim(), short_name: r.short_name?.trim() || null, colour: r.colour, sort: r.sort,
       body: r.body, tannin: r.tannin, acidity: r.acidity, sweetness: r.sweetness, card: r.card ?? {}, unlocked_by: r.unlocked_by ?? [],
+      ageing: r.ageing ?? null, lesson_ids: r.lesson_ids ?? [],
     };
+    if (row.ageing && !(row.ageing[0] <= row.ageing[1] && row.ageing[1] <= row.ageing[2])) return toast('When to open: best from ≤ best until ≤ the best ones up to.');
+    const badLessons = row.lesson_ids.filter((id) => !lessonTitle(id));
+    if (badLessons.length) return toast(`No such lesson: ${badLessons.join(', ')}`);
     const isNew = !state.sheets.some((x) => x.id === r.id);
     const { data, error } = isNew
       ? await sb.from('sheet_items').insert({ ...row, id: r.id, kind: r.kind, status: 'draft' }).select().single()
@@ -405,7 +457,7 @@
     state.sheetDraft = {
       id, kind, name: name.trim(), short_name: null, colour: kind === 'grape' ? 'red' : 'sweet', status: 'draft',
       body: kind === 'grape' ? 50 : null, tannin: kind === 'grape' ? 50 : null, acidity: kind === 'grape' ? 50 : null, sweetness: kind === 'style' ? 50 : null,
-      card: {}, unlocked_by: [], sort: Math.max(0, ...state.sheets.map((x) => x.sort)) + 10,
+      card: {}, unlocked_by: [], lesson_ids: [], ageing: null, sort: Math.max(0, ...state.sheets.map((x) => x.sort)) + 10,
     };
     renderSheets();
     renderSheetEditor();

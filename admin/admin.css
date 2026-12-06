@@ -177,3 +177,6 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
   .sh-grid { grid-template-columns: 1fr; }
 }
 .sh-scale input[type="range"] { accent-color: var(--fill); width: 100%; }
+.sh-grid .f.wide { grid-column: 1 / -1; }
+.sh-grid3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.sh-edit textarea { width: 100%; }
