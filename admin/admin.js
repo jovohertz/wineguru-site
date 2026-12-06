@@ -103,9 +103,10 @@
     $('signin').hidden = true;
     $('app').hidden = false;
     $('who').textContent = session.user.email;
-    await Promise.all([loadMap(), loadLessons(), loadPhotos()]);
+    await Promise.all([loadMap(), loadLessons(), loadPhotos(), loadSheets()]);
     renderList();
     renderPhotos();
+    renderSheets();
     const want = location.hash.slice(1);
     if (want && state.lessons.has(want)) openLesson(want);
   }
@@ -167,10 +168,253 @@
       document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('on', x === t));
       $('lessons-view').hidden = state.view !== 'lessons';
       $('photos-view').hidden = state.view !== 'photos';
+      $('sheets-view').hidden = state.view !== 'sheets';
       $('lesson-search').hidden = state.view !== 'lessons';
       $('lesson-list').hidden = state.view !== 'lessons';
     }),
   );
+
+
+  /* ---------- Cheat sheets: grapes and wine styles on the style scales ---------- */
+  // public.sheet_items. Each is placed in the app once its person finishes any
+  // lesson in "Placed by". New ones start as drafts (only admins see them).
+  const SCALES = [
+    ['body', 'Body', 'Light', 'Full'],
+    ['tannin', 'Tannin', 'Soft', 'Grippy'],
+    ['acidity', 'Acidity', 'Round', 'Zingy'],
+    ['sweetness', 'Sweetness', 'Bone dry', 'Lusciously sweet'],
+  ];
+  const CARD_FIELDS = [
+    ['sayIt', 'Say it (pronunciation)', 'text'],
+    ['aromas', 'Smells like (comma-separated)', 'list'],
+    ['regions', 'Grows in (comma-separated)', 'list'],
+    ['pairs', 'Goes with (comma-separated)', 'list'],
+    ['serve', 'Serve at', 'text'],
+    ['glass', 'Glass', 'text'],
+    ['alcohol', 'Alcohol', 'text'],
+    ['tip', 'Tip (one line)', 'text'],
+  ];
+  const DOTS = { red: '#C2475A', white: '#D9C27A', sparkling: '#E6D9A8', sweet: '#C98A2E' };
+  state.sheets = []; // rows of public.sheet_items
+  state.sheetSel = null; // id
+  state.sheetDraft = null; // the row being edited (a copy)
+
+  async function loadSheets() {
+    const { data, error } = await sb.from('sheet_items').select('*').order('sort');
+    if (error) return toast('Could not load cheat sheets: ' + error.message);
+    state.sheets = data ?? [];
+  }
+
+  function renderSheets() {
+    const list = $('sh-list');
+    list.textContent = '';
+    const drafts = state.sheets.filter((r) => r.status === 'draft').length;
+    $('sh-count').textContent = `${state.sheets.length} items · ${drafts} draft${drafts === 1 ? '' : 's'}`;
+    $('sh-publish-all').disabled = !drafts;
+    for (const [kind, head] of [['grape', 'Grapes'], ['style', 'Wine styles (sweetness)']]) {
+      list.append(el('div', { class: 'batch-h', text: head }));
+      for (const r of state.sheets.filter((x) => x.kind === kind)) {
+        const vals = SCALES.filter(([k]) => r[k] != null).map(([k, l]) => `${l[0]}${r[k]}`).join(' ');
+        list.append(
+          el('button', { class: 'li' + (r.id === state.sheetSel ? ' on' : ''), role: 'listitem', onclick: () => openSheet(r.id) },
+            el('span', { class: 'sh-dot', style: `background:${DOTS[r.colour]}` }),
+            el('span', { class: 't', text: r.name }),
+            el('span', { class: 'muted small', text: vals }),
+            el('span', { class: 'chip ' + r.status, text: r.status })),
+        );
+      }
+    }
+  }
+
+  function openSheet(id) {
+    if (state.sheetDraft && state.sheetDirty && !confirm('Discard unsaved changes?')) return;
+    state.sheetSel = id;
+    const r = state.sheets.find((x) => x.id === id);
+    state.sheetDraft = r ? JSON.parse(JSON.stringify(r)) : null;
+    state.sheetDirty = false;
+    renderSheets();
+    renderSheetEditor();
+  }
+
+  const lessonTitle = (id) => state.lessons.get(id)?.title;
+
+  function renderSheetEditor() {
+    const box = $('sh-edit');
+    box.textContent = '';
+    const r = state.sheetDraft;
+    if (!r) return box.append(el('p', { class: 'muted', text: 'Pick a grape or style on the left.' }));
+    const dirty = () => {
+      state.sheetDirty = true;
+      $('sh-save').disabled = false;
+      $('sh-dirty').textContent = 'Unsaved changes';
+    };
+    const field = (label, input, hint) => el('div', { class: 'f' }, el('label', { text: label }), input, hint ? el('div', { class: 'muted small', text: hint }) : null);
+    const text = (key, obj = r, opts = {}) => {
+      const i = el('input', { type: 'text', value: obj[key] ?? '', maxlength: opts.max ?? 200, placeholder: opts.ph ?? '' });
+      i.addEventListener('input', () => {
+        obj[key] = i.value.trim() ? i.value : opts.nullable ? null : '';
+        dirty();
+        if (key === 'name') $('sh-title').textContent = i.value;
+      });
+      return i;
+    };
+
+    const head = el('div', { class: 'sh-head' },
+      el('h2', { id: 'sh-title', text: r.name }),
+      el('span', { class: 'chip ' + r.status, text: r.status }),
+      el('span', { id: 'sh-dirty', class: 'dirty', role: 'status' }),
+      el('span', { class: 'grow' }),
+      el('button', { class: 'btn', id: 'sh-status', text: r.status === 'draft' ? 'Publish' : 'Back to draft', onclick: () => setSheetStatus(r.status === 'draft' ? 'published' : 'draft') }),
+      el('button', { class: 'btn primary', id: 'sh-save', text: 'Save', disabled: true, onclick: saveSheet }),
+    );
+    box.append(head);
+
+    const colour = el('select', {}, ...['red', 'white', 'sparkling', 'sweet'].map((c) => el('option', { value: c, text: c, selected: r.colour === c })));
+    colour.addEventListener('change', () => ((r.colour = colour.value), dirty(), renderScalePreviews()));
+    box.append(el('div', { class: 'sh-grid' },
+      field('Name', text('name', r, { max: 60 })),
+      field('Short name (for the scales, optional)', text('short_name', r, { max: 24, nullable: true, ph: 'e.g. Cabernet Sauv.' })),
+      field('Colour', colour),
+      field('Order', (() => { const i = el('input', { type: 'number', value: r.sort, step: 10 }); i.addEventListener('input', () => ((r.sort = Number(i.value) || 0), dirty())); return i; })()),
+    ));
+
+    // Placed by: lesson ids, checked against the lessons we know.
+    const ub = el('input', { type: 'text', value: (r.unlocked_by ?? []).join(', '), placeholder: 'lesson ids, e.g. bordeaux, loire' });
+    const ubHint = el('div', { class: 'muted small' });
+    const showUb = () => {
+      const ids = ub.value.split(',').map((x) => x.trim()).filter(Boolean);
+      const known = ids.map((id) => (lessonTitle(id) ? `✓ ${lessonTitle(id)}` : `✗ ${id}: no such lesson`));
+      ubHint.textContent = ids.length ? known.join(' · ') : 'No lesson yet: shows as "arrives with a new lesson soon".';
+      ubHint.classList.toggle('bad', ids.some((id) => !lessonTitle(id)));
+    };
+    ub.addEventListener('input', () => ((r.unlocked_by = ub.value.split(',').map((x) => x.trim()).filter(Boolean)), dirty(), showUb()));
+    showUb();
+    box.append(el('div', { class: 'f' }, el('label', { text: 'Placed by finishing any of these lessons' }), ub, ubHint));
+
+    // Scales: a slider each, with the item shown among the others on that scale.
+    box.append(el('div', { class: 'card-h', style: 'margin-top:18px', text: 'On the scales (0 = low, 100 = high)' }));
+    for (const [k, label, low, high] of SCALES) {
+      if (r.kind === 'style' && k !== 'sweetness') continue;
+      if (r.kind === 'grape' && k === 'sweetness') continue;
+      const on = el('input', { type: 'checkbox', checked: r[k] != null });
+      const range = el('input', { type: 'range', min: 0, max: 100, step: 5, value: r[k] ?? 50, disabled: r[k] == null, 'aria-label': label });
+      const num = el('span', { class: 'sh-num', text: r[k] ?? '–' });
+      on.addEventListener('change', () => {
+        r[k] = on.checked ? Number(range.value) : null;
+        range.disabled = !on.checked;
+        num.textContent = r[k] ?? '–';
+        dirty();
+        renderScalePreviews();
+      });
+      range.addEventListener('input', () => ((r[k] = Number(range.value)), (num.textContent = r[k]), dirty(), renderScalePreviews()));
+      box.append(el('div', { class: 'sh-scale' },
+        el('label', { class: 'check' }, on, ` ${label}`),
+        el('span', { class: 'muted small', text: low }), range, el('span', { class: 'muted small', text: high }), num,
+        el('div', { class: 'sh-track', id: `sh-track-${k}` })));
+    }
+
+    if (r.kind === 'grape') {
+      box.append(el('div', { class: 'card-h', style: 'margin-top:18px', text: 'Grape card' }));
+      r.card = r.card ?? {};
+      const grid = el('div', { class: 'sh-grid' });
+      for (const [k, label, kind] of CARD_FIELDS) {
+        const i = el('input', { type: 'text', value: kind === 'list' ? (r.card[k] ?? []).join(', ') : r.card[k] ?? '' });
+        i.addEventListener('input', () => {
+          if (kind === 'list') r.card[k] = i.value.split(',').map((x) => x.trim()).filter(Boolean);
+          else if (i.value.trim()) r.card[k] = i.value;
+          else delete r.card[k];
+          dirty();
+        });
+        grid.append(field(label, i));
+      }
+      box.append(grid);
+    }
+    renderScalePreviews();
+  }
+
+  /** Each scale: everything in the same pool as grey dots, this one highlighted, to judge the placement. */
+  function renderScalePreviews() {
+    const r = state.sheetDraft;
+    if (!r) return;
+    for (const [k] of SCALES) {
+      const t = $(`sh-track-${k}`);
+      if (!t) continue;
+      t.textContent = '';
+      const pool = state.sheets.filter((x) => x.id !== r.id && x[k] != null && (k === 'sweetness' ? x.kind === 'style' : x.kind === 'grape' && x.colour === r.colour));
+      t.append(el('span', { class: 'sh-line' }));
+      for (const x of pool)
+        t.append(el('span', { class: 'sh-pin', style: `left:${x[k]}%`, title: `${x.name}: ${x[k]}` }, el('span', { class: 'sh-pin-l', text: x.short_name ?? x.name })));
+      if (r[k] != null) t.append(el('span', { class: 'sh-pin me', style: `left:${r[k]}%;background:${DOTS[r.colour]}` }, el('span', { class: 'sh-pin-l', text: r.short_name ?? r.name })));
+    }
+  }
+
+  async function saveSheet() {
+    const r = state.sheetDraft;
+    if (!r.name?.trim()) return toast('Give it a name first.');
+    const unknown = (r.unlocked_by ?? []).filter((id) => !lessonTitle(id));
+    if (unknown.length) return toast(`No such lesson: ${unknown.join(', ')}`);
+    if (r.kind === 'style' && r.sweetness == null) return toast('A wine style needs a place on the sweetness scale.');
+    const row = {
+      name: r.name.trim(), short_name: r.short_name?.trim() || null, colour: r.colour, sort: r.sort,
+      body: r.body, tannin: r.tannin, acidity: r.acidity, sweetness: r.sweetness, card: r.card ?? {}, unlocked_by: r.unlocked_by ?? [],
+    };
+    const isNew = !state.sheets.some((x) => x.id === r.id);
+    const { data, error } = isNew
+      ? await sb.from('sheet_items').insert({ ...row, id: r.id, kind: r.kind, status: 'draft' }).select().single()
+      : await sb.from('sheet_items').update(row).eq('id', r.id).select().single();
+    if (error) return toast('Not saved: ' + error.message);
+    state.sheets = isNew ? [...state.sheets, data] : state.sheets.map((x) => (x.id === r.id ? data : x));
+    state.sheets.sort((a, b) => a.sort - b.sort);
+    state.sheetDraft = JSON.parse(JSON.stringify(data));
+    state.sheetDirty = false;
+    toast('Saved');
+    renderSheets();
+    renderSheetEditor();
+  }
+
+  async function setSheetStatus(status) {
+    if (state.sheetDirty) return toast('Save your changes first.');
+    const r = state.sheetDraft;
+    const { data, error } = await sb.from('sheet_items').update({ status }).eq('id', r.id).select().single();
+    if (error) return toast('Not changed: ' + error.message);
+    state.sheets = state.sheets.map((x) => (x.id === r.id ? data : x));
+    state.sheetDraft = JSON.parse(JSON.stringify(data));
+    toast(status === 'published' ? `${r.name} is live in the app` : `${r.name} is a draft again`);
+    renderSheets();
+    renderSheetEditor();
+  }
+
+  $('sh-publish-all').addEventListener('click', async () => {
+    const drafts = state.sheets.filter((r) => r.status === 'draft');
+    if (!drafts.length || !confirm(`Publish all ${drafts.length} drafts? Everyone will see them in the app.`)) return;
+    const { error } = await sb.from('sheet_items').update({ status: 'published' }).in('id', drafts.map((r) => r.id));
+    if (error) return toast('Not published: ' + error.message);
+    await loadSheets();
+    toast(`Published ${drafts.length}`);
+    state.sheetDraft = state.sheets.find((x) => x.id === state.sheetSel) ?? null;
+    renderSheets();
+    renderSheetEditor();
+  });
+
+  const newSheet = (kind) => {
+    const name = prompt(kind === 'grape' ? 'Grape name' : 'Wine style name');
+    if (!name?.trim()) return;
+    const id = name.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    if (!id || state.sheets.some((x) => x.id === id)) return toast('That one already exists.');
+    state.sheetSel = id;
+    state.sheetDraft = {
+      id, kind, name: name.trim(), short_name: null, colour: kind === 'grape' ? 'red' : 'sweet', status: 'draft',
+      body: kind === 'grape' ? 50 : null, tannin: kind === 'grape' ? 50 : null, acidity: kind === 'grape' ? 50 : null, sweetness: kind === 'style' ? 50 : null,
+      card: {}, unlocked_by: [], sort: Math.max(0, ...state.sheets.map((x) => x.sort)) + 10,
+    };
+    renderSheets();
+    renderSheetEditor();
+    state.sheetDirty = true;
+    $('sh-save').disabled = false;
+    $('sh-dirty').textContent = 'New: not saved yet';
+  };
+  $('sh-new-grape').addEventListener('click', () => newSheet('grape'));
+  $('sh-new-style').addEventListener('click', () => newSheet('style'));
 
   /* ---------- Lesson list (the whole map; planned lessons greyed) ---------- */
   $('lesson-search').addEventListener('input', renderList);

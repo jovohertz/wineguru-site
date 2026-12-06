@@ -34,7 +34,7 @@ button { cursor: pointer; }
 .chip.published { background: #2e4a2a; color: var(--right); }
 .chip.draft { background: #3a3420; color: var(--fill); }
 .chip.planned { background: rgba(255, 255, 255, 0.06); color: var(--faint); }
-input[type="text"], input[type="email"], input[type="search"], input:not([type]), textarea, select {
+input[type="text"], input[type="number"], input[type="email"], input[type="search"], input:not([type]), textarea, select {
   width: 100%; background: var(--field); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 8px; padding: 8px 10px; font-size: 15px;
 }
 textarea { resize: vertical; min-height: 40px; line-height: 1.45; }
@@ -150,3 +150,30 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
 
 /* Difficulty label in the lesson list */
 .li .diff { font-size: 11px; color: #8a7f74; margin-left: auto; padding-right: 6px; white-space: nowrap; }
+
+/* Cheat sheets */
+.sh-body { flex: 1; display: flex; overflow: hidden; }
+.sh-list { width: 380px; flex: none; overflow-y: auto; padding: 6px 12px 40px; border-right: 1px solid var(--line); }
+.sh-list .li { gap: 10px; }
+.sh-dot { width: 10px; height: 10px; border-radius: 5px; flex: none; }
+.sh-edit { flex: 1; overflow-y: auto; padding: 16px 24px 80px; }
+.sh-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.sh-head h2 { font: 600 24px Fraunces, Georgia, serif; margin: 0; }
+.sh-head .grow { flex: 1; }
+.sh-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
+.sh-scale { display: grid; grid-template-columns: 110px 60px 1fr 90px 34px; align-items: center; gap: 8px; margin-top: 12px; }
+.sh-scale .sh-track { grid-column: 1 / -1; }
+.sh-num { font-weight: 600; text-align: right; }
+.sh-track { position: relative; height: 46px; margin: 2px 0 6px; }
+.sh-line { position: absolute; left: 0; right: 0; top: 10px; height: 2px; background: rgba(251, 247, 238, 0.14); }
+.sh-pin { position: absolute; top: 5px; width: 12px; height: 12px; margin-left: -6px; border-radius: 6px; background: rgba(251, 247, 238, 0.35); }
+.sh-pin.me { width: 16px; height: 16px; margin-left: -8px; top: 3px; border: 2px solid #E8C872; z-index: 1; }
+.sh-pin-l { position: absolute; top: 16px; left: 50%; transform: translateX(-50%) rotate(-30deg); transform-origin: top center; white-space: nowrap; font-size: 10px; color: var(--faint); }
+.sh-pin.me .sh-pin-l { color: var(--ink); font-weight: 600; top: 18px; }
+.muted.small.bad, .small.bad { color: var(--wrong); }
+@media (max-width: 900px) {
+  .sh-body { flex-direction: column; overflow: visible; }
+  .sh-list { width: auto; max-height: 40vh; border-right: 0; border-bottom: 1px solid var(--line); }
+  .sh-grid { grid-template-columns: 1fr; }
+}
+.sh-scale input[type="range"] { accent-color: var(--fill); width: 100%; }

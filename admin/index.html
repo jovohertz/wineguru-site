@@ -37,6 +37,7 @@
     <nav class="tabs" aria-label="Sections">
       <button class="tab on" data-view="lessons">Lessons</button>
       <button class="tab" data-view="photos">Photos</button>
+      <button class="tab" data-view="sheets">Sheets</button>
     </nav>
     <input id="lesson-search" class="search" type="search" placeholder="Search lessons">
     <div id="lesson-list" class="list"></div>
@@ -81,6 +82,20 @@
       <label class="check"><input type="checkbox" id="treat" checked> Give uploads the WineGuru look</label>
     </div>
     <div id="dropzone" class="grid-wrap"><div id="photo-grid" class="grid"></div></div>
+  </main>
+  <main id="sheets-view" class="main" hidden>
+    <div class="top">
+      <div class="top-title"><h1>Cheat sheets</h1><span id="sh-count" class="muted"></span></div>
+      <div class="top-actions">
+        <button class="btn" id="sh-new-grape">New grape</button>
+        <button class="btn" id="sh-new-style">New wine style</button>
+        <button class="btn" id="sh-publish-all">Publish all drafts</button>
+      </div>
+    </div>
+    <div class="sh-body">
+      <div class="sh-list" id="sh-list" role="list"></div>
+      <div class="sh-edit" id="sh-edit"><p class="muted">Pick a grape or style on the left.</p></div>
+    </div>
   </main>
 </div>
 
