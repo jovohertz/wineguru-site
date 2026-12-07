@@ -17,7 +17,7 @@ var WGSchema = (() => {
   };
   var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-  // ../../../tmp/schema-entry.ts
+  // ../../../tmp/schema-build/schema-entry.ts
   var schema_entry_exports = {};
   __export(schema_entry_exports, {
     SUPPORTED_SCHEMA_VERSION: () => SUPPORTED_SCHEMA_VERSION,
@@ -103,7 +103,6 @@ var WGSchema = (() => {
     else {
       if (l.cards.length !== 8) p.push(at(`has ${l.cards.length} cards, expected 8`));
       l.cards.forEach((c, i) => {
-        var _a;
         const ct = `card ${i + 1}`;
         if (!isObj(c) || !CARD_TYPES.includes(c.type)) return p.push(at(`${ct}: unknown card type`));
         switch (c.type) {
@@ -112,7 +111,7 @@ var WGSchema = (() => {
             break;
           case "statement":
             if (!isStr(c.text)) p.push(at(`${ct}: statement text missing`));
-            if (c.highlight !== void 0 && !(isStr(c.highlight) && ((_a = c.text) == null ? void 0 : _a.includes(c.highlight))))
+            if (c.highlight !== void 0 && !(isStr(c.highlight) && c.text?.includes(c.highlight)))
               p.push(at(`${ct}: highlight not found in text`));
             break;
           case "teaching":
@@ -124,8 +123,8 @@ var WGSchema = (() => {
                 if (!isStr(c.body, 90)) p.push(at(`${ct}: with a list, the body is a short intro (90 characters at most)`));
                 pts.forEach((x, j) => {
                   const pt = x;
-                  if (!isStr(pt == null ? void 0 : pt.label, 24)) p.push(at(`${ct}: point ${j + 1} needs a short bold label (24 characters at most)`));
-                  if (!isStr(pt == null ? void 0 : pt.detail, 48)) p.push(at(`${ct}: point ${j + 1} needs a one-line detail (48 characters at most)`));
+                  if (!isStr(pt?.label, 24)) p.push(at(`${ct}: point ${j + 1} needs a short bold label (24 characters at most)`));
+                  if (!isStr(pt?.detail, 48)) p.push(at(`${ct}: point ${j + 1} needs a one-line detail (48 characters at most)`));
                 });
               }
             }
@@ -136,13 +135,13 @@ var WGSchema = (() => {
           case "pickOne": {
             const opts = Array.isArray(c.options) ? c.options : [];
             if (opts.length < 2 || opts.length > 4) p.push(at(`${ct}: needs 2 to 4 options`));
-            const ids = opts.map((o) => o == null ? void 0 : o.id);
+            const ids = opts.map((o) => o?.id);
             if (new Set(ids).size !== ids.length) p.push(at(`${ct}: duplicate option ids`));
             if (!ids.includes(c.correctId)) p.push(at(`${ct}: correctId not among options`));
             opts.forEach((o) => {
-              if (!isStr(o == null ? void 0 : o.label)) p.push(at(`${ct}: option label missing`));
-              if (!(typeof (o == null ? void 0 : o.swatch) === "string" && o.swatch in swatches)) p.push(at(`${ct}: unknown swatch ${String(o == null ? void 0 : o.swatch)}`));
-              if ((o == null ? void 0 : o.why) !== void 0 && !isStr(o.why)) p.push(at(`${ct}: option why must be text`));
+              if (!isStr(o?.label)) p.push(at(`${ct}: option label missing`));
+              if (!(typeof o?.swatch === "string" && o.swatch in swatches)) p.push(at(`${ct}: unknown swatch ${String(o?.swatch)}`));
+              if (o?.why !== void 0 && !isStr(o.why)) p.push(at(`${ct}: option why must be text`));
             });
             if (!isStr(c.question)) p.push(at(`${ct}: question missing`));
             if (!(isObj(c.right) && isStr(c.right.bonus))) p.push(at(`${ct}: right.bonus missing`));
@@ -165,7 +164,7 @@ var WGSchema = (() => {
           }
           case "reveal":
             if (!(Array.isArray(c.items) && c.items.length === 3)) p.push(at(`${ct}: needs 3 items`));
-            else c.items.forEach((it) => (!isStr(it == null ? void 0 : it.label) || !isStr(it == null ? void 0 : it.body)) && p.push(at(`${ct}: item needs label and body`)));
+            else c.items.forEach((it) => (!isStr(it?.label) || !isStr(it?.body)) && p.push(at(`${ct}: item needs label and body`)));
             if (!isStr(c.title)) p.push(at(`${ct}: title missing`));
             break;
         }
@@ -179,8 +178,9 @@ var WGSchema = (() => {
     if (l.subject !== void 0 && !isStr(l.subject, 30)) p.push(at("subject: a few words (30 characters at most)"));
     if (l.bridge !== void 0) {
       const b = l.bridge;
-      if (!(typeof (b == null ? void 0 : b.after) === "string" && /^[a-z0-9-]{1,60}$/.test(b.after) && isStr(b.text, 80))) p.push(at("bridge: { after: lesson id, text: one short line }"));
+      if (!(typeof b?.after === "string" && /^[a-z0-9-]{1,60}$/.test(b.after) && isStr(b.text, 80))) p.push(at("bridge: { after: lesson id, text: one short line }"));
     }
+    if (l.motion !== void 0 && !(typeof l.motion === "string" && /^[a-z0-9-]{1,80}\.(gif|webp)$/.test(l.motion))) p.push(at('motion: an animated cover file like "pinot-noir-motion.gif" (.gif or .webp)'));
     for (const k of ["photo", "sendPhoto"])
       if (l[k] !== void 0 && !(typeof l[k] === "string" && /^[a-z0-9-]{1,40}$/.test(l[k]))) p.push(at(`${k}: a short photo key like "white-grapes"`));
     if (l.keywords !== void 0) {
@@ -188,20 +188,20 @@ var WGSchema = (() => {
       if (!(Array.isArray(l.keywords) && l.keywords.length >= 3 && l.keywords.length <= 10)) p.push(at("keywords: 3 to 10 needed"));
       else
         l.keywords.forEach((k, i) => {
-          const card = Array.isArray(l.cards) && typeof (k == null ? void 0 : k.card) === "number" ? l.cards[k.card] : void 0;
-          if (!isStr(k == null ? void 0 : k.word, 30)) p.push(at(`keyword ${i + 1}: word missing or too long`));
-          else if (!card) p.push(at(`keyword "${String(k.word)}": card ${String(k == null ? void 0 : k.card)} doesn't exist`));
+          const card = Array.isArray(l.cards) && typeof k?.card === "number" ? l.cards[k.card] : void 0;
+          if (!isStr(k?.word, 30)) p.push(at(`keyword ${i + 1}: word missing or too long`));
+          else if (!card) p.push(at(`keyword "${String(k.word)}": card ${String(k?.card)} doesn't exist`));
           else if (!cardText(card).toLowerCase().includes(String(k.word).toLowerCase())) p.push(at(`keyword "${String(k.word)}" doesn't appear on card ${String(k.card)}`));
-          if (!cats.includes(k == null ? void 0 : k.category)) p.push(at(`keyword "${String(k == null ? void 0 : k.word)}": category must be one the lesson counts toward`));
-          if ((k == null ? void 0 : k.term) !== void 0 && !isStr(k.term, 40)) p.push(at(`keyword "${String(k == null ? void 0 : k.word)}": term must be short text`));
-          if ((k == null ? void 0 : k.definition) !== void 0 && !isStr(k.definition, 160)) p.push(at(`keyword "${String(k == null ? void 0 : k.word)}": definition must be one or two short sentences`));
+          if (!cats.includes(k?.category)) p.push(at(`keyword "${String(k?.word)}": category must be one the lesson counts toward`));
+          if (k?.term !== void 0 && !isStr(k.term, 40)) p.push(at(`keyword "${String(k?.word)}": term must be short text`));
+          if (k?.definition !== void 0 && !isStr(k.definition, 160)) p.push(at(`keyword "${String(k?.word)}": definition must be one or two short sentences`));
         });
     }
     if (l.recap !== void 0) {
       if (!(Array.isArray(l.recap) && l.recap.length === 3)) p.push(at("recap: exactly 3 statements"));
       else
         l.recap.forEach((r, i) => {
-          if (!isStr(r == null ? void 0 : r.statement, 120) || typeof (r == null ? void 0 : r.fact) !== "boolean" || !isStr(r == null ? void 0 : r.why, 160)) p.push(at(`recap ${i + 1}: needs statement, fact (true/false) and why`));
+          if (!isStr(r?.statement, 120) || typeof r?.fact !== "boolean" || !isStr(r?.why, 160)) p.push(at(`recap ${i + 1}: needs statement, fact (true/false) and why`));
         });
     }
     return p.length ? { ok: false, problems: p } : { ok: true, lesson: l };

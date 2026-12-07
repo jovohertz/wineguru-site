@@ -180,3 +180,6 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
 .sh-grid .f.wide { grid-column: 1 / -1; }
 .sh-grid3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .sh-edit textarea { width: 100%; }
+.motion { display: flex; align-items: center; gap: 12px; }
+.motion-prev { width: 96px; height: 128px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
+.motion-actions { display: flex; gap: 8px; }

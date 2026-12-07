@@ -519,6 +519,41 @@
     });
     return el('div', { class: 'f' }, el('div', { class: 'lab', text: 'Difficulty (Entry and Intermediate can be a first lesson; Pro never is)' }), sel);
   }
+  // Optional animated cover for Home: a GIF or animated WebP in the photo library.
+  // The cover photo stays the fallback (Reduce Motion, offline, still loading).
+  function motionField(l) {
+    const input = el('input', { type: 'file', accept: 'image/gif,image/webp', 'aria-label': 'Upload an animated cover', style: 'display:none' });
+    const pick = el('button', { class: 'btn', type: 'button', text: l.motion ? 'Replace GIF' : 'Upload GIF', onclick: () => input.click() });
+    input.addEventListener('change', async () => {
+      const f = input.files?.[0];
+      if (!f) return;
+      const ext = f.type === 'image/webp' ? 'webp' : f.type === 'image/gif' ? 'gif' : null;
+      if (!ext) return toast('Use a GIF or an animated WebP.');
+      if (f.size > 8 * 1024 * 1024) return toast(`That file is ${(f.size / 1048576).toFixed(1)} MB. Keep it under 8 MB (ideally under 4).`);
+      if (f.size > 4 * 1024 * 1024 && !confirm(`This GIF is ${(f.size / 1048576).toFixed(1)} MB, heavy for a phone on mobile data. Upload anyway?`)) return;
+      const name = `${state.current.id}-motion-${Date.now().toString(36)}.${ext}`;
+      uploading++;
+      pick.disabled = true;
+      pick.textContent = 'Uploading…';
+      try {
+        const { error } = await within(60000, `Uploading ${name}`, sb.storage.from('photos').upload(name, f, { contentType: f.type, cacheControl: '604800', upsert: false }));
+        if (error) return toast('Not uploaded: ' + error.message);
+        l.motion = name;
+        toast('Uploaded. Save the lesson to keep it.');
+        renderEditor();
+      } finally {
+        uploading--;
+        pick.disabled = false;
+      }
+    });
+    const preview = l.motion ? el('img', { class: 'motion-prev', src: `${LIB}/${l.motion}`, alt: 'Animated cover preview' }) : null;
+    const remove = l.motion ? el('button', { class: 'btn', type: 'button', text: 'Remove', onclick: () => (delete l.motion, renderEditor()) }) : null;
+    return el('div', { class: 'f' },
+      el('div', { class: 'lab', text: 'Animated cover (optional): plays on Home while this lesson is on screen; the cover photo shows while it loads and with Reduce Motion' }),
+      el('div', { class: 'motion' }, preview, el('div', { class: 'motion-actions' }, pick, remove, input)),
+      el('div', { class: 'muted small', text: l.motion ? l.motion : 'A short loop of 2–4 seconds works best, under 4 MB. Animated WebP is much smaller than GIF.' }));
+  }
+
   const dirty = () => state.current && JSON.stringify(state.current.content) !== state.current.saved;
   let uploading = 0;
   window.addEventListener('beforeunload', (e) => {
@@ -563,7 +598,7 @@
     definition: 'Definition', note: 'Illustration note',
   };
   const GROUP = { right: 'When right', wrong: 'When wrong', low: 'Answer too low', high: 'Answer too high', bridge: 'Bridge from the previous lesson', realLife: 'Try this' };
-  const HIDDEN = new Set(['id', 'type', 'swatch', 'placeholder', 'scale', 'card', 'category', 'correctId', 'tint', 'depth', 'number', 'minutes', 'tags', 'after', 'illustration', 'secondary', 'primary', 'schema_version']);
+  const HIDDEN = new Set(['motion', 'id', 'type', 'swatch', 'placeholder', 'scale', 'card', 'category', 'correctId', 'tint', 'depth', 'number', 'minutes', 'tags', 'after', 'illustration', 'secondary', 'primary', 'schema_version']);
   const BIG = new Set(['text', 'title', 'question', 'statement', 'headline']);
   const ORDER = ['subject', 'title', 'text', 'highlight', 'question', 'statement', 'fact', 'body', 'points', 'label', 'detail', 'why', 'minLabel', 'maxLabel', 'stops', 'correctRange', 'options', 'items', 'lead', 'task', 'notice', 'word', 'term', 'definition', 'right', 'wrong', 'low', 'high', 'bonus', 'headline', 'explanation', 'feedback', 'photo', 'photos'];
   const ord = (k) => (ORDER.indexOf(k) === -1 ? 99 : ORDER.indexOf(k));
@@ -719,7 +754,7 @@
     box.textContent = '';
     const top = {};
     for (const k of ['subject', 'title', 'promise', 'photo', 'sendPhoto', 'bridge']) if (k in l) top[k] = l[k];
-    box.append(section('Title card', [difficultyField(l), ...fieldsFor(top, [])], -1));
+    box.append(section('Title card', [difficultyField(l), ...fieldsFor(top, []), motionField(l)], -1));
     // fieldsFor(top) edits copies for bridge; point bridge edits at the real object
     l.cards.forEach((c, i) => box.append(section(`${i + 1} · ${TYPE[c.type] ?? c.type}`, fieldsFor(c, ['cards', i]), i)));
     if (l.realLife) box.append(section('Try this', fieldsFor(l.realLife, ['realLife']), 100));
