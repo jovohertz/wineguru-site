@@ -183,3 +183,13 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
 .motion { display: flex; align-items: center; gap: 12px; }
 .motion-prev { width: 96px; height: 128px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
 .motion-actions { display: flex; gap: 8px; }
+.topics { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.topic { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 4px 6px 4px 8px; border-radius: 14px; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); color: var(--text, #fbf7ee); }
+.topic.main { border-color: var(--fill); }
+.topic-kind { font-size: 11px; color: var(--faint); }
+.topic-star, .topic-x { background: none; border: 0; color: inherit; cursor: pointer; font-size: 14px; padding: 0 2px; min-width: 22px; min-height: 22px; }
+.topic.main .topic-star { color: var(--fill); }
+.topic.pick { cursor: pointer; padding: 4px 10px; font: inherit; font-size: 13px; }
+.topic.pick.on { background: var(--text, #fbf7ee); color: #1e1813; }
+.topic-add { display: flex; gap: 6px; }
+.topic-add input { flex: 1; }

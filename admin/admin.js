@@ -44,6 +44,7 @@
     current: null, // {id, status, content, saved}
     sel: -1, // selected card for the preview (-1: title card)
     view: 'lessons',
+    topics: null, // the subtag list (public.topics), loaded with the first lesson opened
   };
 
   /* ---------- Photos: URLs ---------- */
@@ -598,7 +599,7 @@
     definition: 'Definition', note: 'Illustration note',
   };
   const GROUP = { right: 'When right', wrong: 'When wrong', low: 'Answer too low', high: 'Answer too high', bridge: 'Bridge from the previous lesson', realLife: 'Try this' };
-  const HIDDEN = new Set(['motion', 'id', 'type', 'swatch', 'placeholder', 'scale', 'card', 'category', 'correctId', 'tint', 'depth', 'number', 'minutes', 'tags', 'after', 'illustration', 'secondary', 'primary', 'schema_version']);
+  const HIDDEN = new Set(['motion', 'topics', 'id', 'type', 'swatch', 'placeholder', 'scale', 'card', 'category', 'correctId', 'tint', 'depth', 'number', 'minutes', 'tags', 'after', 'illustration', 'secondary', 'primary', 'schema_version']);
   const BIG = new Set(['text', 'title', 'question', 'statement', 'headline']);
   const ORDER = ['subject', 'title', 'text', 'highlight', 'question', 'statement', 'fact', 'body', 'points', 'label', 'detail', 'why', 'minLabel', 'maxLabel', 'stops', 'correctRange', 'options', 'items', 'lead', 'task', 'notice', 'word', 'term', 'definition', 'right', 'wrong', 'low', 'high', 'bonus', 'headline', 'explanation', 'feedback', 'photo', 'photos'];
   const ord = (k) => (ORDER.indexOf(k) === -1 ? 99 : ORDER.indexOf(k));
@@ -747,6 +748,85 @@
     renderPreview();
   }
 
+  /* ---------- Subtags: what a lesson (and each question) covers ---------- */
+  const KIND_LABEL = { grape: 'Grape', country: 'Country', region: 'Region', appellation: 'Appellation', style: 'Style', taste: 'Taste', aroma: 'Aroma', making: 'Making', food: 'Food', pairing: 'Pairing', buying: 'Buying and serving' };
+  async function loadTopics() {
+    const { data, error } = await sb.from('topics').select('id, name, kind, parent_id').order('id');
+    state.topics = error ? [] : data;
+    if (error) toast('Subtags not loaded: ' + error.message);
+  }
+  const topicName = (id) => state.topics?.find((t) => t.id === id)?.name ?? id;
+  const topicLabel = (t) => `${t.name} · ${KIND_LABEL[t.kind] ?? t.kind}`;
+  const slugOf = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+
+  // Search the list and add; with no match, offer to create a new subtag of the chosen kind.
+  function topicAdder(onAdd, exclude) {
+    const listId = 'topic-list';
+    const input = el('input', { type: 'text', list: listId, placeholder: 'Add: type a grape, region, food…', 'aria-label': 'Add a subtag' });
+    const options = el('datalist', { id: listId }, (state.topics ?? []).filter((t) => !exclude.includes(t.id)).map((t) => el('option', { value: topicLabel(t) })));
+    const kind = el('select', { 'aria-label': 'Kind, for a new subtag' }, Object.entries(KIND_LABEL).map(([k, v]) => el('option', { value: k, text: v })));
+    const find = (v) => (state.topics ?? []).find((t) => topicLabel(t) === v || t.id === v || t.name.toLowerCase() === v.toLowerCase());
+    const add = async () => {
+      const v = input.value.trim();
+      if (!v) return;
+      const hit = find(v);
+      if (hit) return onAdd(hit.id);
+      const id = `${kind.value}:${slugOf(v)}`;
+      if (!slugOf(v) || !confirm(`Add "${v}" as a new subtag (${KIND_LABEL[kind.value]})?\nIt joins the list for every lesson.`)) return;
+      const { data, error } = await sb.from('topics').insert({ id, name: v }).select('id, name, kind, parent_id').single();
+      if (error) return toast('Not added: ' + error.message);
+      state.topics.push(data);
+      onAdd(data.id);
+    };
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        add();
+      }
+    });
+    input.addEventListener('change', () => find(input.value.trim()) && add());
+    return el('div', { class: 'topic-add' }, input, options, kind, el('button', { class: 'btn', type: 'button', text: 'Add', onclick: add }));
+  }
+
+  function topicsField(l) {
+    if (!state.topics) {
+      loadTopics().then(() => state.current && renderEditor());
+      return el('div', { class: 'muted small', text: 'Loading subtags…' });
+    }
+    const list = l.topics ?? [];
+    const set = (next) => {
+      if (next.length) l.topics = next;
+      else delete l.topics;
+      renderEditor();
+    };
+    const chips = list.map((t) =>
+      el('span', { class: `topic ${t.main ? 'main' : ''}` },
+        el('button', { type: 'button', class: 'topic-star', 'aria-pressed': String(!!t.main), 'aria-label': `${topicName(t.id)}: ${t.main ? 'main subject' : 'mentioned'}`, title: t.main ? 'Main subject (click: mentioned)' : 'Mentioned (click: main subject)', text: t.main ? '★' : '☆', onclick: () => set(list.map((x) => (x.id === t.id ? (x.main ? { id: x.id } : { id: x.id, main: true }) : x))) }),
+        el('span', { text: topicName(t.id) }),
+        el('span', { class: 'topic-kind', text: KIND_LABEL[t.id.split(':')[0]] ?? '' }),
+        el('button', { type: 'button', class: 'topic-x', 'aria-label': `Remove ${topicName(t.id)}`, text: '×', onclick: () => set(list.filter((x) => x.id !== t.id)) })));
+    return el('div', { class: 'f' },
+      el('div', { class: 'lab', text: 'Subtags: what this lesson covers, from one shared list. ★ = what it’s mainly about (1–2), the rest are mentioned. They track which grapes, places and ideas each person knows.' }),
+      el('div', { class: 'topics' }, chips.length ? chips : el('span', { class: 'muted small', text: 'None yet.' })),
+      topicAdder((id) => set(list.some((x) => x.id === id) ? list : [...list, { id }]), list.map((x) => x.id)));
+  }
+
+  // Which of the lesson's subtags a question tests (saved with every answer to it).
+  function cardTopicsField(l, c) {
+    if (c.type !== 'pickOne' && c.type !== 'slider') return null;
+    const lt = l.topics ?? [];
+    const cur = c.topics ?? [];
+    const toggle = (id) => {
+      const next = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id].slice(0, 8);
+      if (next.length) c.topics = next;
+      else delete c.topics;
+      renderEditor();
+    };
+    return el('div', { class: 'f' },
+      el('div', { class: 'lab', text: 'This question tests (none picked: the lesson’s ★ subtags)' }),
+      el('div', { class: 'topics' }, lt.length ? lt.map((t) => el('button', { type: 'button', class: `topic pick ${cur.includes(t.id) ? 'on' : ''}`, 'aria-pressed': String(cur.includes(t.id)), text: topicName(t.id), onclick: () => toggle(t.id) })) : el('span', { class: 'muted small', text: 'Add subtags to the lesson first (Title card).' })));
+  }
+
   function renderEditor() {
     const l = state.current.content;
     const box = $('fields');
@@ -754,9 +834,9 @@
     box.textContent = '';
     const top = {};
     for (const k of ['subject', 'title', 'promise', 'photo', 'sendPhoto', 'bridge']) if (k in l) top[k] = l[k];
-    box.append(section('Title card', [difficultyField(l), ...fieldsFor(top, []), motionField(l)], -1));
+    box.append(section('Title card', [difficultyField(l), ...fieldsFor(top, []), motionField(l), topicsField(l)], -1));
     // fieldsFor(top) edits copies for bridge; point bridge edits at the real object
-    l.cards.forEach((c, i) => box.append(section(`${i + 1} · ${TYPE[c.type] ?? c.type}`, fieldsFor(c, ['cards', i]), i)));
+    l.cards.forEach((c, i) => box.append(section(`${i + 1} · ${TYPE[c.type] ?? c.type}`, [...fieldsFor(c, ['cards', i]), cardTopicsField(l, c)], i)));
     if (l.realLife) box.append(section('Try this', fieldsFor(l.realLife, ['realLife']), 100));
     if (l.keywords) box.append(section('Wine words', fieldsFor({ keywords: l.keywords }, []), 101));
     if (l.recap) box.append(section('Myth or fact (end of lesson)', fieldsFor({ recap: l.recap }, []), 102));
@@ -785,7 +865,7 @@
       if (key) d.style.backgroundImage = `url("${showUrl(key, true)}")`;
       return d;
     };
-    const txt = (...k) => el('div', { class: 'txt' }, k);
+    const txt = (...k) => el('div', { class: 'txt' }, ...k);
     if (i === -1) {
       pv.append(hero(l.photo), txt(el('div', { class: 'eb', text: `Lesson ${l.number}` }), el('div', { class: 'h xl', text: l.title }), el('div', { class: 'b', text: l.promise ?? '' })));
     } else if (card) {

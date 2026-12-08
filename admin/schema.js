@@ -76,13 +76,14 @@ var WGSchema = (() => {
     const parts = [];
     const walk = (v, key = "") => {
       if (typeof v === "string") {
-        if (!["type", "id", "correctId", "swatch", "placeholder", "note"].includes(key)) parts.push(v);
+        if (!["type", "id", "correctId", "swatch", "placeholder", "note", "topics"].includes(key)) parts.push(v);
       } else if (Array.isArray(v)) v.forEach((x) => walk(x, key));
       else if (v && typeof v === "object") Object.entries(v).forEach(([k, x]) => walk(x, k));
     };
     walk(card);
     return parts.join(" ");
   }
+  var TOPIC_ID = /^(grape|country|region|appellation|style|taste|aroma|making|food|pairing|buying):[a-z0-9][a-z0-9-]{0,59}$/;
   function parseLesson(raw) {
     const p = [];
     const isStr = (v, max = 600) => typeof v === "string" && v.length > 0 && v.length <= max;
@@ -105,6 +106,7 @@ var WGSchema = (() => {
       l.cards.forEach((c, i) => {
         const ct = `card ${i + 1}`;
         if (!isObj(c) || !CARD_TYPES.includes(c.type)) return p.push(at(`${ct}: unknown card type`));
+        if (c.topics !== void 0 && !(Array.isArray(c.topics) && c.topics.length <= 8 && c.topics.every((t) => typeof t === "string" && TOPIC_ID.test(t)))) p.push(at(`${ct}: topics: up to 8 subtag ids like "grape:pinot-noir"`));
         switch (c.type) {
           case "hook":
             if (!isStr(c.text)) p.push(at(`${ct}: hook text missing`));
@@ -179,6 +181,10 @@ var WGSchema = (() => {
     if (l.bridge !== void 0) {
       const b = l.bridge;
       if (!(typeof b?.after === "string" && /^[a-z0-9-]{1,60}$/.test(b.after) && isStr(b.text, 80))) p.push(at("bridge: { after: lesson id, text: one short line }"));
+    }
+    if (l.topics !== void 0) {
+      const ok = Array.isArray(l.topics) && l.topics.length <= 30 && l.topics.every((t) => isObj(t) && typeof t.id === "string" && TOPIC_ID.test(t.id) && (t.main === void 0 || typeof t.main === "boolean")) && new Set(l.topics.map((t) => t.id)).size === l.topics.length;
+      if (!ok) p.push(at('topics: up to 30 different subtags like {"id": "grape:pinot-noir", "main": true}'));
     }
     if (l.motion !== void 0 && !(typeof l.motion === "string" && /^[a-z0-9-]{1,80}\.(gif|webp)$/.test(l.motion))) p.push(at('motion: an animated cover file like "pinot-noir-motion.gif" (.gif or .webp)'));
     for (const k of ["photo", "sendPhoto"])
