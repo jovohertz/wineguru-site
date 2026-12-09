@@ -14,50 +14,138 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#1E1813;--panel:#2A221B;--ink:#FBF7EE;--muted:rgba(251,247,238,.72);--line:rgba(251,247,238,.14);--fill:#F3E08A;--ruby:#9B2F3E}
+:root{color-scheme:dark;--bg:#1E1813;--panel:#2A221B;--ink:#FBF7EE;--muted:rgba(251,247,238,.72);--line:rgba(251,247,238,.14);--fill:#F3E08A;--ruby:#9B2F3E;--pad:max(5vw,20px)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+html{scroll-behavior:smooth;scroll-padding-top:76px;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
 a{color:var(--fill)}
-.top{max-width:1180px;margin:0 auto;padding:22px max(5vw,18px);display:flex;align-items:center;gap:12px}
-.brand{font:600 24px/1 Fraunces,Georgia,serif}
-.hero{position:relative;text-align:center;padding:clamp(36px,7vw,90px) max(5vw,18px) 0}
-.hero:before{content:"";position:absolute;left:50%;top:-260px;width:1100px;height:1000px;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(155,47,62,.34),rgba(30,24,19,0));pointer-events:none}
+img{max-width:100%;display:block}
+.serif{font-family:Fraunces,Georgia,serif;font-weight:600}
+.wrap{max-width:1120px;margin:0 auto;padding-inline:var(--pad)}
+
+/* Nav */
+.top{position:sticky;top:0;z-index:10;background:rgba(30,24,19,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid transparent}
+.top .wrap{display:flex;align-items:center;gap:12px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font:600 22px/1 Fraunces,Georgia,serif}
+.links{display:flex;gap:26px;margin-left:auto;margin-right:14px}
+.links a{color:var(--muted);text-decoration:none;font-weight:500;font-size:15px}
+.links a:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 22px;border-radius:24px;font-weight:600;text-decoration:none;white-space:nowrap}
+.btn.cream{background:var(--ink);color:var(--bg)}
+.btn.ghost{border:1px solid rgba(251,247,238,.35);background:rgba(255,255,255,.06);color:var(--ink)}
+.top .btn{min-height:40px;padding:0 16px;font-size:15px}
+
+/* Hero */
+.hero{position:relative;text-align:center;padding-top:clamp(28px,6vw,80px)}
+.hero:before{content:"";position:absolute;left:50%;top:-320px;width:1100px;height:1000px;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(155,47,62,.34),rgba(30,24,19,0));pointer-events:none}
 .hero>*{position:relative}
 h1{font:600 clamp(40px,7.4vw,76px)/1.04 Fraunces,Georgia,serif;margin:0 auto 18px;max-width:14ch;text-wrap:balance;letter-spacing:-.5px}
-.sub{font-size:clamp(17px,2vw,20px);color:var(--muted);max-width:34em;margin:0 auto 28px}
-.badge{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 22px;border-radius:26px;border:1px solid rgba(251,247,238,.35);background:rgba(255,255,255,.06);font-weight:600}
-.badge svg{flex:none}
-.phones{display:flex;justify-content:center;align-items:flex-end;gap:clamp(12px,2.5vw,32px);margin:clamp(40px,6vw,72px) auto 0;max-width:1000px;padding-bottom:0}
+.sub{font-size:clamp(17px,2vw,20px);color:var(--muted);max-width:34em;margin:0 auto 28px;text-wrap:pretty}
+.actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+.note{margin:14px 0 0;font-size:14px;color:var(--muted)}
+.phones{display:flex;justify-content:center;align-items:flex-end;gap:clamp(12px,2.5vw,32px);margin:clamp(40px,6vw,72px) auto 0;max-width:1000px}
 .phone{width:min(30%,280px);aspect-ratio:600/1299;border-radius:clamp(22px,3.4vw,40px);overflow:hidden;border:clamp(4px,.7vw,8px) solid #0c0a08;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08)}
-.phone img{width:100%;height:100%;object-fit:cover;display:block}
+.phone img{width:100%;height:100%;object-fit:cover}
 .phone.mid{transform:translateY(-36px)}
-.features{max-width:1080px;margin:0 auto;padding:clamp(56px,8vw,110px) max(5vw,18px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
-.f{padding:24px;border-radius:20px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
-.f h2{font:600 24px/1.2 Fraunces,Georgia,serif;margin:0 0 8px}
-.f p{margin:0;color:var(--muted)}
-.cta{text-align:center;padding:0 max(5vw,18px) clamp(56px,8vw,100px)}
-.cta h2{font:600 clamp(30px,4.6vw,44px)/1.1 Fraunces,Georgia,serif;margin:0 0 18px}
-footer{border-top:1px solid var(--line);padding:28px max(5vw,18px) 40px;text-align:center;color:var(--muted);font-size:14px}
-footer nav{display:flex;justify-content:center;gap:22px;flex-wrap:wrap;margin-bottom:10px}
-footer a{color:var(--ink);text-decoration:none;font-weight:500;min-height:44px;display:inline-flex;align-items:center}
-@media(max-width:760px){.features{grid-template-columns:minmax(0,1fr)}.phones{gap:8px;margin-inline:-6vw}.phone{width:30%}.phone.mid{width:40%;transform:translateY(-14px)}}
-@media(prefers-reduced-motion:no-preference){.phone{animation:rise .8s ease-out both}.phone:nth-child(2){animation-delay:.1s}.phone:nth-child(3){animation-delay:.2s}@keyframes rise{from{opacity:0;translate:0 24px}}}
+
+/* Sections */
+section.block{padding-block:clamp(64px,9vw,120px)}
+.head{text-align:center;margin-bottom:clamp(28px,4vw,48px)}
+.eyebrow{display:block;color:var(--fill);font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;margin-bottom:10px}
+h2{font:600 clamp(30px,4.6vw,46px)/1.1 Fraunces,Georgia,serif;margin:0 auto 12px;max-width:18ch;text-wrap:balance}
+.head p{color:var(--muted);margin:0 auto;max-width:34em}
+
+/* Lessons grid */
+.lessons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.lesson{position:relative;border-radius:20px;overflow:hidden;aspect-ratio:3/4;background:var(--panel)}
+.lesson img{width:100%;height:100%;object-fit:cover}
+.lesson:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(30,24,19,0) 40%,rgba(30,24,19,.94))}
+.lesson div{position:absolute;left:18px;right:18px;bottom:16px;z-index:1}
+.lesson small{display:block;color:var(--fill);font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;margin-bottom:4px}
+.lesson h3{font:600 clamp(18px,2.2vw,23px)/1.15 Fraunces,Georgia,serif;margin:0}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:28px}
+.chips span{border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:14px;color:var(--muted)}
+
+/* Steps */
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;counter-reset:s}
+.step{padding:26px;border-radius:20px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.step:before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--ink);color:var(--bg);font:600 18px/1 Fraunces,Georgia,serif;margin-bottom:16px}
+.step h3{font:600 23px/1.2 Fraunces,Georgia,serif;margin:0 0 8px}
+.step p{margin:0;color:var(--muted)}
+
+/* FAQ */
+.faq{max-width:760px;margin:0 auto}
+details{border-bottom:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:64px;padding:12px 0;font-weight:600;font-size:18px}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"";flex:none;width:10px;height:10px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translateY(-3px);transition:transform .2s}
+details[open] summary:after{transform:rotate(-135deg) translateY(-3px)}
+details p{margin:0 0 20px;color:var(--muted)}
+
+/* Closing CTA */
+.closing-wrap{padding-bottom:clamp(64px,9vw,110px)}
+.closing{position:relative;border-radius:28px;overflow:hidden;text-align:center;padding:clamp(56px,9vw,110px) 24px}
+.closing img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.closing:before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(30,24,19,.55),rgba(30,24,19,.88))}
+.closing>*:not(img){position:relative;z-index:2}
+.closing p{color:var(--muted);margin:0 auto 26px;max-width:30em}
+
+/* Footer */
+footer{border-top:1px solid var(--line);padding-block:44px 40px;color:var(--muted);font-size:15px}
+.cols{display:grid;grid-template-columns:1.4fr repeat(3,minmax(0,1fr));gap:28px;margin-bottom:32px}
+.cols h4{margin:0 0 8px;color:var(--ink);font-size:14px;letter-spacing:.08em;text-transform:uppercase}
+.cols a{display:flex;align-items:center;min-height:40px;color:var(--muted);text-decoration:none}
+.cols a:hover{color:var(--ink)}
+.cols .brand{color:var(--ink);min-height:0;margin-bottom:10px}
+.fine{font-size:14px;border-top:1px solid var(--line);padding-top:22px}
+
+@media(max-width:860px){
+  .links{display:none}
+  .top .btn{margin-left:auto}
+  .lessons{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .lesson{border-radius:16px}
+  .lesson div{left:14px;right:14px;bottom:12px}
+  .steps{grid-template-columns:minmax(0,1fr)}
+  .cols{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cols .about{grid-column:1/-1}
+}
+@media(max-width:560px){
+  body{font-size:16px}
+  .brand span{font-size:20px}
+  .phones{gap:0;margin-inline:calc(var(--pad)*-1);padding-inline:4px}
+  .phone{width:31%;border-radius:20px}
+  .phone:first-child{transform:translateX(10%) scale(.92);transform-origin:bottom right}
+  .phone:last-child{transform:translateX(-10%) scale(.92);transform-origin:bottom left}
+  .phone.mid{width:42%;z-index:1;transform:translateY(-14px)}
+  .actions .btn{width:100%;max-width:340px}
+  summary{font-size:17px}
+}
+@media(prefers-reduced-motion:no-preference){.phones{animation:rise .8s ease-out both}@keyframes rise{from{opacity:0;translate:0 24px}}}
 </style>
 </head>
 <body>
 <header class="top">
-  <svg width="26" height="34" viewBox="0 0 200 260" aria-hidden="true"><path d="M36 20 H164 C164 100 140 150 100 150 C60 150 36 100 36 20 Z" fill="rgba(255,255,255,.07)"/><path d="M44 80 H156 C156 120 132 150 100 150 C68 150 44 120 44 80 Z" fill="#9B2F3E"/><path d="M36 20 H164 C164 100 140 150 100 150 C60 150 36 100 36 20 Z" fill="none" stroke="#FBF7EE" stroke-width="10" stroke-linejoin="round"/><path d="M100 150 V236 M64 240 H136" stroke="#FBF7EE" stroke-width="10" stroke-linecap="round" fill="none"/></svg>
-  <span class="brand">WineGuru</span>
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="WineGuru home">
+      <svg width="24" height="31" viewBox="0 0 200 260" aria-hidden="true"><path d="M36 20 H164 C164 100 140 150 100 150 C60 150 36 100 36 20 Z" fill="rgba(255,255,255,.07)"/><path d="M44 80 H156 C156 120 132 150 100 150 C68 150 44 120 44 80 Z" fill="#9B2F3E"/><path d="M36 20 H164 C164 100 140 150 100 150 C60 150 36 100 36 20 Z" fill="none" stroke="#FBF7EE" stroke-width="10" stroke-linejoin="round"/><path d="M100 150 V236 M64 240 H136" stroke="#FBF7EE" stroke-width="10" stroke-linecap="round" fill="none"/></svg>
+      <span>WineGuru</span>
+    </a>
+    <nav class="links" aria-label="Main"><a href="#lessons">Lessons</a><a href="#how">How it works</a><a href="#faq">FAQ</a></nav>
+    <a class="btn cream" href="mailto:hello@wineguru.blog?subject=Early%20access">Get early access</a>
+  </div>
 </header>
 
 <main>
-  <section class="hero">
+  <section class="hero wrap">
     <h1>Learn wine in two minutes a day.</h1>
     <p class="sub">Short, beautiful lessons that make every glass make sense. Real photos, quick questions, and something to try at your next dinner.</p>
-    <span class="badge">
-      <svg width="18" height="22" viewBox="0 0 17 20" aria-hidden="true"><path fill="#FBF7EE" d="M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9C3.6 4.8 1.9 5.8 1 7.4c-1.9 3.3-.5 8.1 1.3 10.8.9 1.3 1.9 2.7 3.3 2.7 1.3-.1 1.8-.9 3.4-.9s2 .9 3.4.8c1.4 0 2.3-1.3 3.2-2.6 1-1.5 1.4-2.9 1.4-3-.1 0-2.8-1-2.9-4.6zM11.6 3c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.3 2-1.1 3.1 1.1.1 2.3-.6 3-1.5z"/></svg>
-      Coming soon to iPhone
-    </span>
+    <div class="actions">
+      <span class="btn ghost" role="img" aria-label="Coming soon to iPhone">
+        <svg width="18" height="22" viewBox="0 0 17 20" aria-hidden="true"><path fill="#FBF7EE" d="M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9C3.6 4.8 1.9 5.8 1 7.4c-1.9 3.3-.5 8.1 1.3 10.8.9 1.3 1.9 2.7 3.3 2.7 1.3-.1 1.8-.9 3.4-.9s2 .9 3.4.8c1.4 0 2.3-1.3 3.2-2.6 1-1.5 1.4-2.9 1.4-3-.1 0-2.8-1-2.9-4.6zM11.6 3c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.3 2-1.1 3.1 1.1.1 2.3-.6 3-1.5z"/></svg>
+        Coming soon to iPhone
+      </span>
+    </div>
+    <p class="note">Your first lesson is free. No wine knowledge needed.</p>
     <div class="phones">
       <div class="phone"><img src="/img/question.jpg" alt="A quick-pick question: which wine would make your mouth water more?" width="600" height="1299"></div>
       <div class="phone mid"><img src="/img/home.jpg" alt="Today's lesson on the Home screen: Acidity, two minutes" width="600" height="1299"></div>
@@ -65,21 +153,72 @@ footer a{color:var(--ink);text-decoration:none;font-weight:500;min-height:44px;d
     </div>
   </section>
 
-  <section class="features" aria-label="What you get">
-    <div class="f"><h2>A lesson a day</h2><p>Two minutes each, from acidity and tannin to Pinot Noir and Champagne. Real photos, quick questions, nothing to memorise.</p></div>
-    <div class="f"><h2>Try it for real</h2><p>Every lesson ends with one thing to try at your next dinner, so what you learn shows up in the glass.</p></div>
-    <div class="f"><h2>Watch your palate grow</h2><p>Collect wine words, keep your streak and level up, from Curious Sipper to Grand Sommelier.</p></div>
+  <section class="block wrap" id="lessons">
+    <div class="head">
+      <span class="eyebrow">The lessons</span>
+      <h2>A taste of what you’ll learn</h2>
+      <p>Each lesson is one idea, told in two minutes, with real photos and a few quick questions.</p>
+    </div>
+    <div class="lessons">
+      <article class="lesson"><img src="/img/l-lemons.jpg" alt="" width="480" height="640" loading="lazy"><div><small>Acidity</small><h3>Why wine makes your mouth water</h3></div></article>
+      <article class="lesson"><img src="/img/l-black-tea.jpg" alt="" width="480" height="640" loading="lazy"><div><small>Tannin</small><h3>Why some reds dry your mouth</h3></div></article>
+      <article class="lesson"><img src="/img/l-menu.jpg" alt="" width="480" height="640" loading="lazy"><div><small>Ordering wine</small><h3>Order wine without fear</h3></div></article>
+      <article class="lesson"><img src="/img/l-bubbles.jpg" alt="" width="480" height="640" loading="lazy"><div><small>Sparkling wine</small><h3>What makes Champagne cost more</h3></div></article>
+      <article class="lesson"><img src="/img/l-dinner-table.jpg" alt="" width="480" height="640" loading="lazy"><div><small>Food pairing</small><h3>The one rule of food and wine</h3></div></article>
+      <article class="lesson"><img src="/img/l-barrel.jpg" alt="" width="480" height="640" loading="lazy"><div><small>Oak</small><h3>Where the vanilla comes from</h3></div></article>
+    </div>
+    <div class="chips" aria-label="Topics"><span>Taste</span><span>Grapes</span><span>Regions</span><span>Making</span><span>Pairing</span><span>Buying and serving</span></div>
   </section>
 
-  <section class="cta">
-    <h2>Coming soon to the App Store.</h2>
-    <p class="sub" style="margin-bottom:0">Questions or early access: <a href="mailto:hello@wineguru.blog">hello@wineguru.blog</a></p>
+  <section class="block wrap" id="how" style="padding-top:0">
+    <div class="head">
+      <span class="eyebrow">How it works</span>
+      <h2>Two minutes. One glass at a time.</h2>
+    </div>
+    <div class="steps">
+      <div class="step"><h3>Learn one idea</h3><p>A short lesson a day, from acidity and tannin to Pinot Noir and Champagne. Nothing to memorise.</p></div>
+      <div class="step"><h3>Try it for real</h3><p>Every lesson ends with one thing to try at your next dinner, so what you learn shows up in the glass.</p></div>
+      <div class="step"><h3>Watch your palate grow</h3><p>Collect wine words, keep your streak and level up, from Curious Sipper to Grand Sommelier.</p></div>
+    </div>
   </section>
+
+  <section class="block wrap" id="faq" style="padding-top:0">
+    <div class="head">
+      <span class="eyebrow">FAQ</span>
+      <h2>Questions, answered</h2>
+    </div>
+    <div class="faq">
+      <details><summary>What is WineGuru?</summary><p>An iPhone app with short wine lessons. Each one takes about two minutes and mixes real photos, quick questions and one thing to try at your next meal.</p></details>
+      <details><summary>Do I need to know anything about wine?</summary><p>Not at all. The lessons start from the basics and build up, one idea at a time.</p></details>
+      <details><summary>How much does it cost?</summary><p>Your first lesson is free. After that, a membership unlocks every lesson, and it starts with a 7-day free trial.</p></details>
+      <details><summary>Can I cancel any time?</summary><p>Yes. Membership runs through the App Store, so you can cancel any time in your Apple ID settings.</p></details>
+      <details><summary>When can I download it?</summary><p>WineGuru is coming soon to the App Store. Email <a href="mailto:hello@wineguru.blog">hello@wineguru.blog</a> and we’ll let you know the moment it’s out.</p></details>
+      <details><summary>Is there an Android version?</summary><p>Not yet. WineGuru is iPhone only for now.</p></details>
+      <details><summary>Who is it for?</summary><p>Adults of legal drinking age who enjoy wine and want to feel more confident choosing it. You must be 18 or older to use WineGuru.</p></details>
+    </div>
+  </section>
+
+  <div class="wrap closing-wrap"><section class="closing">
+    <img src="/img/cta.jpg" alt="" width="1400" height="2100" loading="lazy">
+    <h2>Your next glass, understood.</h2>
+    <p>WineGuru is coming soon to iPhone. Want to be first in line?</p>
+    <a class="btn cream" href="mailto:hello@wineguru.blog?subject=Early%20access">Get early access</a>
+  </section></div>
 </main>
 
 <footer>
-  <nav aria-label="Legal"><a href="/privacy/">Privacy policy</a><a href="/terms/">Terms of use</a></nav>
-  <div>WineGuru · Jonas von Hertzen, Finland · 18+ only. Please enjoy wine responsibly.</div>
+  <div class="wrap">
+    <div class="cols">
+      <div class="about">
+        <a class="brand" href="/">WineGuru</a>
+        <div>Learn wine in two minutes a day.</div>
+      </div>
+      <nav aria-label="App"><h4>App</h4><a href="#lessons">Lessons</a><a href="#how">How it works</a><a href="#faq">FAQ</a></nav>
+      <nav aria-label="Legal"><h4>Legal</h4><a href="/privacy/">Privacy policy</a><a href="/terms/">Terms of use</a></nav>
+      <nav aria-label="Contact"><h4>Contact</h4><a href="mailto:hello@wineguru.blog">hello@wineguru.blog</a></nav>
+    </div>
+    <div class="fine">WineGuru · Jonas von Hertzen, Finland · 18+ only. Please enjoy wine responsibly.</div>
+  </div>
 </footer>
 </body>
 </html>
