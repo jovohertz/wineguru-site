@@ -112,7 +112,7 @@ HEAD = '''<!DOCTYPE html>
       <span>WineGuru</span>
     </a>
     <nav class="links" aria-label="Main"><a href="/#lessons">Lessons</a><a href="/blog/">Blog</a><a href="/#faq">FAQ</a></nav>
-    <a class="btn cream" href="mailto:hello@wineguru.blog?subject=Early%20access">Get early access</a>
+    <a class="btn cream" href="/#waitlist">Join the waitlist</a>
   </div>
 </header>
 '''
@@ -192,8 +192,8 @@ def article_page(a, others):
             f'<h2>{esc(title or subject)}</h2>'
             f'<p>This article has a matching lesson in WineGuru: <strong>{esc(subject)}</strong>. '
             'Real photos, a few quick questions and one thing to try at your next dinner.</p>'
-            '<a class="btn cream" href="mailto:hello@wineguru.blog?subject=Early%20access">Get early access</a>'
-            '<p class="small">Coming soon to iPhone. Your first lesson is free.</p>'
+            '<a class="btn cream" href="/#waitlist">Join the waitlist</a>'
+            '<p class="small">Coming soon to iPhone. Join the waitlist and we’ll email you the day it launches.</p>'
             '</aside>'
         )
     related = sorted(others, key=lambda o: (o['category'] != a['category'], -o['date'].toordinal()))[:3]
