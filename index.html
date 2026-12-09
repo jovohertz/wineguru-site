@@ -19,7 +19,7 @@
 html{scroll-behavior:smooth;scroll-padding-top:76px;overflow-x:clip}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
 a{color:var(--fill)}
-img{max-width:100%;display:block}
+img{max-width:100%;height:auto;display:block}
 .serif{font-family:Fraunces,Georgia,serif;font-weight:600}
 .wrap{max-width:1120px;margin:0 auto;padding-inline:var(--pad)}
 
@@ -66,6 +66,16 @@ h2{font:600 clamp(30px,4.6vw,46px)/1.1 Fraunces,Georgia,serif;margin:0 auto 12px
 .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:28px}
 .chips span{border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:14px;color:var(--muted)}
 
+/* Blog cards */
+.posts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.post-card{display:flex;flex-direction:column;border-radius:20px;overflow:hidden;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--ink);text-decoration:none}
+.post-card:hover{border-color:rgba(251,247,238,.35)}
+.post-card img{aspect-ratio:16/10;object-fit:cover;width:100%}
+.post-card div{padding:18px 20px 22px}
+.post-card small{display:block;color:var(--fill);font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px}
+.post-card h3{font:600 22px/1.2 Fraunces,Georgia,serif;margin:0 0 8px;text-wrap:balance}
+.post-card p{margin:0;color:var(--muted);font-size:15px;line-height:1.55}
+
 /* Steps */
 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;counter-reset:s}
 .step{padding:26px;border-radius:20px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
@@ -105,7 +115,7 @@ footer{border-top:1px solid var(--line);padding-block:44px 40px;color:var(--mute
   .lessons{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   .lesson{border-radius:16px}
   .lesson div{left:14px;right:14px;bottom:12px}
-  .steps{grid-template-columns:minmax(0,1fr)}
+  .steps,.posts{grid-template-columns:minmax(0,1fr)}
   .cols{grid-template-columns:repeat(2,minmax(0,1fr))}
   .cols .about{grid-column:1/-1}
 }
@@ -130,7 +140,7 @@ footer{border-top:1px solid var(--line);padding-block:44px 40px;color:var(--mute
       <svg width="24" height="31" viewBox="0 0 200 260" aria-hidden="true"><path d="M36 20 H164 C164 100 140 150 100 150 C60 150 36 100 36 20 Z" fill="rgba(255,255,255,.07)"/><path d="M44 80 H156 C156 120 132 150 100 150 C68 150 44 120 44 80 Z" fill="#9B2F3E"/><path d="M36 20 H164 C164 100 140 150 100 150 C60 150 36 100 36 20 Z" fill="none" stroke="#FBF7EE" stroke-width="10" stroke-linejoin="round"/><path d="M100 150 V236 M64 240 H136" stroke="#FBF7EE" stroke-width="10" stroke-linecap="round" fill="none"/></svg>
       <span>WineGuru</span>
     </a>
-    <nav class="links" aria-label="Main"><a href="#lessons">Lessons</a><a href="#how">How it works</a><a href="#faq">FAQ</a></nav>
+    <nav class="links" aria-label="Main"><a href="#lessons">Lessons</a><a href="#how">How it works</a><a href="/blog/">Blog</a><a href="#faq">FAQ</a></nav>
     <a class="btn cream" href="mailto:hello@wineguru.blog?subject=Early%20access">Get early access</a>
   </div>
 </header>
@@ -182,6 +192,16 @@ footer{border-top:1px solid var(--line);padding-block:44px 40px;color:var(--mute
     </div>
   </section>
 
+  <section class="block wrap" id="blog" style="padding-top:0">
+    <div class="head">
+      <span class="eyebrow">From the blog</span>
+      <h2>Wine, made simple</h2>
+      <p>Short, friendly guides to what to order, what to pair and how to enjoy every glass more.</p>
+    </div>
+    <!-- blog:start --><div class="posts"><a class="post-card" href="/blog/what-is-tannin-in-wine/"><img src="/img/blog/black-tea.jpg" alt="" width="1200" height="750" loading="lazy"><div><small>Taste · 4 min read</small><h3>What is tannin in wine? Why some reds dry your mouth</h3><p>Tannin is the grippy, drying feel in red wine. Here is where it comes from, which wines have the most, and the food trick that softens it.</p></div></a><a class="post-card" href="/blog/what-does-dry-wine-mean/"><img src="/img/blog/raspberries.jpg" alt="" width="1200" height="750" loading="lazy"><div><small>Taste · 3 min read</small><h3>What does dry wine mean? (And why fruity isn&#x27;t sweet)</h3><p>Dry wine simply means wine with no sugar left. Here is where the sugar goes, how to spot a sweet wine, and the trick that tells fruity from sweet.</p></div></a><a class="post-card" href="/blog/how-to-order-wine-at-a-restaurant/"><img src="/img/blog/menu.jpg" alt="" width="1200" height="750" loading="lazy"><div><small>Buying and serving · 4 min read</small><h3>How to order wine at a restaurant (without the fear)</h3><p>You don&#x27;t need to know wine to order it well. Three clues to give the sommelier, how to talk about budget, and what the little tasting pour is really for.</p></div></a></div><!-- blog:end -->
+    <p style="text-align:center;margin:28px 0 0"><a class="btn ghost" href="/blog/">All articles</a></p>
+  </section>
+
   <section class="block wrap" id="faq" style="padding-top:0">
     <div class="head">
       <span class="eyebrow">FAQ</span>
@@ -213,7 +233,7 @@ footer{border-top:1px solid var(--line);padding-block:44px 40px;color:var(--mute
         <a class="brand" href="/">WineGuru</a>
         <div>Learn wine in two minutes a day.</div>
       </div>
-      <nav aria-label="App"><h4>App</h4><a href="#lessons">Lessons</a><a href="#how">How it works</a><a href="#faq">FAQ</a></nav>
+      <nav aria-label="App"><h4>App</h4><a href="#lessons">Lessons</a><a href="#how">How it works</a><a href="/blog/">Blog</a><a href="#faq">FAQ</a></nav>
       <nav aria-label="Legal"><h4>Legal</h4><a href="/privacy/">Privacy policy</a><a href="/terms/">Terms of use</a></nav>
       <nav aria-label="Contact"><h4>Contact</h4><a href="mailto:hello@wineguru.blog">hello@wineguru.blog</a></nav>
     </div>

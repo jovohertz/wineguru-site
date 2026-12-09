@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /admin/
+Disallow: /blog-src/
+
+Sitemap: https://wineguru.blog/sitemap.xml
