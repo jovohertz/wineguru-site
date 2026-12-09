@@ -38,6 +38,7 @@
       <button class="tab on" data-view="lessons">Lessons</button>
       <button class="tab" data-view="photos">Photos</button>
       <button class="tab" data-view="sheets">Sheets</button>
+      <button class="tab" data-view="waitlist">Waitlist</button>
     </nav>
     <input id="lesson-search" class="search" type="search" placeholder="Search lessons">
     <div id="lesson-list" class="list"></div>
@@ -95,6 +96,22 @@
     <div class="sh-body">
       <div class="sh-list" id="sh-list" role="list"></div>
       <div class="sh-edit" id="sh-edit"><p class="muted">Pick a grape or style on the left.</p></div>
+    </div>
+  </main>
+  <main id="waitlist-view" class="main" hidden>
+    <div class="top">
+      <div class="top-title"><h1>Waitlist</h1><span id="wl-count" class="muted"></span></div>
+      <div class="top-actions">
+        <button class="btn" id="wl-refresh">Refresh</button>
+        <button class="btn" id="wl-csv">Download CSV</button>
+        <button class="btn primary" id="wl-copy">Copy emails</button>
+      </div>
+    </div>
+    <div class="wl-body">
+      <div class="wl-stats" id="wl-stats"></div>
+      <input id="wl-search" class="search" type="search" placeholder="Search emails">
+      <div class="wl-table-wrap"><table class="wl-table"><thead><tr><th>Email</th><th>Joined</th><th>From</th><th>Status</th><th></th></tr></thead><tbody id="wl-rows"></tbody></table></div>
+      <p class="muted small">“Copy emails” copies everyone who hasn’t unsubscribed, ready to paste into the BCC field. People join from the form on wineguru.blog.</p>
     </div>
   </main>
 </div>

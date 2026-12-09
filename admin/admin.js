@@ -170,11 +170,93 @@
       $('lessons-view').hidden = state.view !== 'lessons';
       $('photos-view').hidden = state.view !== 'photos';
       $('sheets-view').hidden = state.view !== 'sheets';
+      $('waitlist-view').hidden = state.view !== 'waitlist';
+      if (state.view === 'waitlist' && !state.waitlist) loadWaitlist();
       $('lesson-search').hidden = state.view !== 'lessons';
       $('lesson-list').hidden = state.view !== 'lessons';
     }),
   );
 
+
+  /* ---------- Waitlist: emails from the website form (public.waitlist) ---------- */
+  // Read-only for admins, except marking an unsubscribe. Loaded when the tab opens.
+  const FROM = { hero: 'Top of page', closing: 'Bottom of page' };
+  const dayFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  async function loadWaitlist() {
+    $('wl-rows').replaceChildren(el('tr', {}, el('td', { colspan: 5, class: 'muted', text: 'Loading…' })));
+    const { data, error } = await sb.from('waitlist').select('id, email, source, created_at, unsubscribed_at').order('created_at', { ascending: false });
+    if (error) {
+      $('wl-rows').replaceChildren(el('tr', {}, el('td', { colspan: 5, class: 'muted', text: `Couldn't load the waitlist: ${error.message}` })));
+      return;
+    }
+    state.waitlist = data;
+    renderWaitlist();
+  }
+  const activeWaitlist = () => (state.waitlist ?? []).filter((r) => !r.unsubscribed_at);
+  function renderWaitlist() {
+    const all = state.waitlist ?? [];
+    const active = activeWaitlist();
+    const week = Date.now() - 7 * 864e5;
+    const thisWeek = active.filter((r) => new Date(r.created_at).getTime() >= week).length;
+    const bySource = {};
+    for (const r of active) bySource[r.source ?? 'other'] = (bySource[r.source ?? 'other'] ?? 0) + 1;
+    $('wl-count').textContent = `${active.length} on the list` + (all.length > active.length ? ` · ${all.length - active.length} unsubscribed` : '');
+    const stat = (n, label) => el('div', { class: 'wl-stat' }, el('b', { text: String(n) }), el('span', { class: 'muted', text: label }));
+    $('wl-stats').replaceChildren(
+      stat(active.length, 'on the list'),
+      stat(thisWeek, 'joined in the last 7 days'),
+      ...Object.entries(bySource).sort((a, b) => b[1] - a[1]).map(([s, n]) => stat(n, `from ${(FROM[s] ?? s).toLowerCase()}`)),
+    );
+    const q = $('wl-search').value.trim().toLowerCase();
+    const rows = all.filter((r) => !q || r.email.toLowerCase().includes(q));
+    if (!rows.length) {
+      $('wl-rows').replaceChildren(el('tr', {}, el('td', { colspan: 5, class: 'muted', text: all.length ? 'No emails match.' : 'No one has joined yet. Share wineguru.blog!' })));
+      return;
+    }
+    $('wl-rows').replaceChildren(
+      ...rows.map((r) =>
+        el(
+          'tr',
+          { class: r.unsubscribed_at ? 'off' : '' },
+          el('td', { text: r.email }),
+          el('td', { text: dayFmt.format(new Date(r.created_at)) }),
+          el('td', { class: 'muted', text: FROM[r.source] ?? r.source ?? '' }),
+          el('td', {}, el('span', { class: `chip ${r.unsubscribed_at ? 'planned' : 'published'}`, text: r.unsubscribed_at ? 'Unsubscribed' : 'Subscribed' })),
+          el('td', {}, el('button', { class: 'link', text: r.unsubscribed_at ? 'Resubscribe' : 'Mark unsubscribed', onclick: () => toggleUnsub(r) })),
+        ),
+      ),
+    );
+  }
+  async function toggleUnsub(r) {
+    const value = r.unsubscribed_at ? null : new Date().toISOString();
+    if (value && !confirm(`Mark ${r.email} as unsubscribed? They won't be included when you copy or download the list.`)) return;
+    const { error } = await sb.from('waitlist').update({ unsubscribed_at: value }).eq('id', r.id);
+    if (error) return toast(`Couldn't save: ${error.message}`);
+    r.unsubscribed_at = value;
+    renderWaitlist();
+    toast(value ? `${r.email} unsubscribed.` : `${r.email} is back on the list.`);
+  }
+  $('wl-search').addEventListener('input', renderWaitlist);
+  $('wl-refresh').addEventListener('click', loadWaitlist);
+  $('wl-copy').addEventListener('click', async () => {
+    const list = activeWaitlist().map((r) => r.email);
+    if (!list.length) return toast('No one to copy yet.');
+    try {
+      await navigator.clipboard.writeText(list.join(', '));
+      toast(`Copied ${list.length} email${list.length > 1 ? 's' : ''}. Paste them into BCC, never To or Cc.`);
+    } catch {
+      toast("Couldn't copy. Try Download CSV instead.");
+    }
+  });
+  $('wl-csv').addEventListener('click', () => {
+    const csvCell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const lines = [['email', 'joined', 'from', 'unsubscribed'], ...(state.waitlist ?? []).map((r) => [r.email, r.created_at, r.source ?? '', r.unsubscribed_at ?? ''])];
+    const blob = new Blob([lines.map((l) => l.map(csvCell).join(',')).join('\n') + '\n'], { type: 'text/csv' });
+    const a = el('a', { href: URL.createObjectURL(blob), download: `wineguru-waitlist-${new Date().toISOString().slice(0, 10)}.csv` });
+    document.body.append(a);
+    a.click();
+    a.remove();
+  });
 
   /* ---------- Cheat sheets: grapes and wine styles on the style scales ---------- */
   // public.sheet_items. Each is placed in the app once its person finishes any
