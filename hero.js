@@ -6,7 +6,8 @@
   if (!home || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const strip = home.querySelector('.h-strip');
   const COVERS = 4;
-  const HOLD = 3000; // each lesson stays this long
+  const HOLD = 2200; // each lesson stays this long
+  const FIRST = 1000; // the first swipe comes quickly
   let i = 0;
   let timer = null;
 
@@ -29,11 +30,11 @@
     }
     timer = setTimeout(next, HOLD);
   };
-  const start = () => { if (!timer) timer = setTimeout(next, HOLD); };
+  const start = () => { if (!timer) timer = setTimeout(next, i === 0 ? FIRST : HOLD); };
   const stop = () => { clearTimeout(timer); timer = null; };
 
   let visible = false;
   const sync = () => (visible && !document.hidden ? start() : stop());
-  new IntersectionObserver(([e]) => { visible = e.isIntersecting; sync(); }, { threshold: 0.35 }).observe(home);
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; sync(); }, { threshold: 0.05 }).observe(home);
   document.addEventListener('visibilitychange', sync);
 })();
