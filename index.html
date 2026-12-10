@@ -171,52 +171,27 @@ footer{border-top:1px solid var(--line);padding-block:44px 40px;color:var(--mute
       <p class="msg" role="status" aria-live="polite"></p>
       <p class="note">Coming soon to iPhone. Be the first to know, and your first lesson is free. We’ll only email you about WineGuru, and you can unsubscribe any time. <a href="/privacy/">Privacy policy</a></p>
     </form>
-    <div class="tour" data-focus="home" role="img" aria-label="A short tour of the WineGuru app: swipe through lessons on Home and answer a quick question, earn XP and level up on Profile, then revisit your wine words and cheat sheets in the Library.">
+    <div class="tour" role="img" aria-label="The WineGuru app: Home shows a feed of two-minute lessons with real photos, next to your Profile level and your Library of wine words.">
       <div class="tour-phones" aria-hidden="true">
-        <!-- Profile: earn XP, level up -->
-        <div class="tphone p-profile" data-slot="left" data-s="0">
-          <div class="tscreen">
-            <img class="full" src="/img/hero/profile-before.webp" alt="" width="540" height="1169">
-            <div class="xpfill"></div>
-            <div class="xppill">+210 XP</div>
-            <img class="full layer l-level" data-src="/img/hero/level-up.webp" alt="" width="540" height="1169">
-            <img class="full layer l-after" data-src="/img/hero/profile-after.webp" alt="" width="540" height="1169">
-            <span class="touch"></span>
-          </div>
+        <div class="tphone" data-slot="left">
+          <div class="tscreen"><img class="full" src="/img/hero/profile.webp" alt="" width="540" height="1169"></div>
         </div>
-        <!-- Home: discover and learn -->
-        <div class="tphone p-home" data-slot="center" data-s="0">
-          <div class="tscreen">
-            <div class="h-body"><img class="h-strip" src="/img/hero/home-strip.webp" alt="" width="540" height="3003"></div>
+        <div class="tphone focus" data-slot="center">
+          <div class="tscreen p-home" data-s="0">
+            <div class="h-body"><img class="h-strip" src="/img/hero/home-strip.webp" alt="" width="540" height="5005"></div>
             <div class="h-head">
               <img src="/img/hero/home-head-1.webp" alt="" width="540" height="72">
-              <img data-src="/img/hero/home-head-2.webp" alt="" width="540" height="72">
-              <img data-src="/img/hero/home-head-3.webp" alt="" width="540" height="72">
+              <img src="/img/hero/home-head-2.webp" alt="" width="540" height="72">
+              <img src="/img/hero/home-head-3.webp" alt="" width="540" height="72">
+              <img src="/img/hero/home-head-4.webp" alt="" width="540" height="72">
             </div>
             <img class="h-tabs" src="/img/hero/home-tabs.webp" alt="" width="540" height="96">
-            <img class="full layer l-title" data-src="/img/hero/lesson-title.webp" alt="" width="540" height="1169">
-            <img class="full layer l-pick" data-src="/img/hero/lesson-pick.webp" alt="" width="540" height="1169">
-            <img class="full layer l-right" data-src="/img/hero/lesson-right.webp" alt="" width="540" height="1169">
-            <span class="touch"></span>
           </div>
         </div>
-        <!-- Library: revisit and remember -->
-        <div class="tphone p-library" data-slot="right" data-s="0">
-          <div class="tscreen">
-            <div class="lib-list"><img src="/img/hero/library-list.webp" alt="" width="540" height="1847"></div>
-            <img class="lib-head" src="/img/hero/library-head.webp" alt="" width="540" height="306">
-            <img class="lib-tabs" src="/img/hero/library-tabs.webp" alt="" width="540" height="96">
-            <img class="full layer l-sheets" data-src="/img/hero/sheets-1.webp" alt="" width="540" height="1169">
-            <img class="full layer l-chart" data-src="/img/hero/chart-1.webp" alt="" width="540" height="1169">
-            <span class="touch"></span>
-          </div>
+        <div class="tphone" data-slot="right">
+          <div class="tscreen"><img class="full" src="/img/hero/library.webp" alt="" width="540" height="1169"></div>
         </div>
       </div>
-      <ol class="tour-steps" aria-hidden="true">
-        <li data-for="home"><b>1 · Discover &amp; learn</b><span>Two-minute lessons</span><i></i></li>
-        <li data-for="profile"><b>2 · Earn XP &amp; level up</b><span>From First Pour to Grand Master</span><i></i></li>
-        <li data-for="library"><b>3 · Revisit &amp; remember</b><span>Your words and cheat sheets</span><i></i></li>
-      </ol>
     </div>
   </section>
 

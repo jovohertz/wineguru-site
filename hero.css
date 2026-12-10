@@ -1,100 +1,32 @@
-/* Hero tour: three phones, Home in the middle. See hero.js for the timeline.
+/* Hero: three app screens, Home in front with its feed gently scrolling (hero.js).
    Inside a phone, positions are in the app's own points (390 × 844), via --u. */
 
-.tour{--pw:min(300px,27vw);--spread:calc(var(--pw)*.84);--pull:.9;--dim:.56;--sc:.86;--ease:cubic-bezier(.32,.72,0,1);
-  margin:clamp(40px,6vw,72px) auto 0;max-width:1000px}
+.tour{--pw:min(300px,27vw);--spread:calc(var(--pw)*.84);--sc:.86;margin:clamp(40px,6vw,72px) auto 0;max-width:1000px}
 .tour-phones{position:relative;height:calc(var(--pw)*844/390 + 16px);margin:0 auto}
 
 .tphone{position:absolute;left:50%;top:0;width:var(--pw);margin-left:calc(var(--pw)/-2);
-  --x:0px;--s:var(--sc);--y:5%;
-  transform:translateX(calc(var(--x)*var(--k,1))) translateY(var(--y)) scale(var(--s));transform-origin:50% 100%;
-  transition:transform .75s var(--ease),z-index 0s .24s;z-index:1}
+  transform:translateX(var(--x,0px)) translateY(5%) scale(var(--sc));transform-origin:50% 100%;z-index:1}
 .tphone[data-slot=left]{--x:calc(var(--spread)*-1)}
 .tphone[data-slot=right]{--x:var(--spread)}
-.tphone[data-slot=center]{z-index:2}
-.tphone.focus{--s:1;--y:0%;--k:var(--pull);z-index:3}
+.tphone.focus{transform:none;z-index:3}
 
 .tscreen{position:relative;aspect-ratio:390/844;overflow:hidden;container-type:inline-size;--u:calc(100cqw/390);
   border-radius:calc(var(--pw)*.13);border:clamp(4px,.7vw,8px) solid #0c0a08;background:#1E1813;
-  box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08);transform:translateZ(0)}
-/* Out of focus: dimmed, so the eye goes to the phone in front */
-.tscreen::after{content:"";position:absolute;inset:0;background:#120e0b;opacity:var(--dim);transition:opacity .75s var(--ease);pointer-events:none;z-index:20}
-.tphone.focus .tscreen::after{opacity:0}
-
+  box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08)}
+.tphone:not(.focus) .tscreen::after{content:"";position:absolute;inset:0;background:#120e0b;opacity:.56}
 .tscreen img{display:block;width:100%;height:auto}
 .tscreen .full{position:absolute;inset:0;height:100%;object-fit:cover}
-.tscreen .layer{opacity:0;transition:opacity .38s ease}
-.snap,.snap *{transition:none!important;animation:none!important}
 
-/* ---------- Home: the feed slides under a fixed search bar and tab bar ---------- */
+/* Home: the feed slides under a fixed search bar and tab bar */
 .h-body{position:absolute;left:0;right:0;top:calc(52*var(--u));height:calc(723*var(--u));overflow:hidden}
-.h-strip{transform:translateY(0);transition:transform .62s cubic-bezier(.2,.9,.25,1)}
-.p-home[data-s="1"] .h-strip{transform:translateY(calc(-723*var(--u)))}
-.p-home:is([data-s="2"],[data-s="3"],[data-s="4"],[data-s="5"]) .h-strip{transform:translateY(calc(-1446*var(--u)))}
+.h-strip{transform:translateY(calc(var(--i,0)*-723*var(--u)));transition:transform .62s cubic-bezier(.2,.9,.25,1)}
 .h-head{position:absolute;left:0;right:0;top:0;height:calc(52*var(--u))}
 .h-head img{position:absolute;inset:0;opacity:0;transition:opacity .42s ease}
 .p-home[data-s="0"] .h-head img:nth-child(1),.p-home[data-s="1"] .h-head img:nth-child(2),
-.p-home:is([data-s="2"],[data-s="3"],[data-s="4"],[data-s="5"]) .h-head img:nth-child(3){opacity:1}
+.p-home[data-s="2"] .h-head img:nth-child(3),.p-home[data-s="3"] .h-head img:nth-child(4),
+.p-home[data-s="4"] .h-head img:nth-child(1){opacity:1}
 .h-tabs{position:absolute;left:0;right:0;bottom:0}
-/* Opening the lesson: it rises into place */
-.p-home .l-title{transform:translateY(5%) scale(.98);transition:opacity .38s ease,transform .5s var(--ease)}
-.p-home:is([data-s="3"],[data-s="4"],[data-s="5"]) .l-title{opacity:1;transform:none}
-.p-home:is([data-s="4"],[data-s="5"]) .l-pick{opacity:1}
-.p-home[data-s="5"] .l-right{opacity:1}
+.snap,.snap *{transition:none!important}
 
-/* ---------- Profile: the XP bar fills, a new level ---------- */
-.xpfill{position:absolute;left:calc(24*var(--u));top:calc(387*var(--u));height:calc(8*var(--u));width:calc(181.5*var(--u));
-  border-radius:calc(4*var(--u));background:#F3E08A;opacity:0;transition:width 1.25s cubic-bezier(.3,.65,.15,1)}
-.p-profile:is([data-s="1"],[data-s="2"],[data-s="3"]) .xpfill{opacity:1;width:calc(341.5*var(--u));box-shadow:0 0 calc(10*var(--u)) rgba(243,224,138,.55)}
-.xppill{position:absolute;right:calc(24*var(--u));top:calc(352*var(--u));padding:calc(3*var(--u)) calc(9*var(--u));border-radius:99px;
-  background:#F3E08A;color:#1E1813;font:600 calc(12*var(--u))/1.3 Inter,system-ui,sans-serif;opacity:0;transform:translateY(calc(8*var(--u)))}
-.p-profile[data-s="1"] .xppill{animation:xp-pop 1.8s var(--ease) forwards}
-@keyframes xp-pop{0%{opacity:0;transform:translateY(calc(8*var(--u))) scale(.9)}18%{opacity:1;transform:none}75%{opacity:1;transform:translateY(calc(-6*var(--u)))}100%{opacity:0;transform:translateY(calc(-14*var(--u)))}}
-.p-profile .l-level{transform:scale(1.06);transition:opacity .42s ease,transform .75s var(--ease)}
-.p-profile:is([data-s="2"],[data-s="3"]) .l-level{opacity:1;transform:none}
-.p-profile[data-s="3"] .l-after{opacity:1}
-
-/* ---------- Library: scroll the words, open a cheat sheet ---------- */
-.lib-list{position:absolute;left:0;right:0;top:calc(221*var(--u));height:calc(554*var(--u));overflow:hidden}
-.lib-list img{transform:translateY(0);transition:transform 2.2s cubic-bezier(.45,0,.25,1)}
-.p-library:is([data-s="1"],[data-s="2"],[data-s="3"]) .lib-list img{transform:translateY(calc(-520*var(--u)))}
-.lib-head{position:absolute;left:0;right:0;top:0}
-.lib-tabs{position:absolute;left:0;right:0;bottom:0}
-.p-library:is([data-s="2"],[data-s="3"]) .l-sheets{opacity:1}
-.p-library .l-chart{opacity:1;transform:translateX(102%);box-shadow:-20px 0 40px rgba(0,0,0,.4);transition:transform .46s var(--ease)}
-.p-library[data-s="3"] .l-chart{transform:none}
-
-/* ---------- A finger: taps and swipes ---------- */
-.touch{position:absolute;left:0;top:0;width:calc(44*var(--u));height:calc(44*var(--u));margin:calc(-22*var(--u)) 0 0 calc(-22*var(--u));
-  border-radius:50%;background:rgba(251,247,238,.32);border:calc(2*var(--u)) solid rgba(251,247,238,.9);box-shadow:0 2px 10px rgba(0,0,0,.35);
-  opacity:0;z-index:15;pointer-events:none;
-  translate:calc(var(--tx,195)*var(--u)) calc(var(--ty,420)*var(--u));transition:opacity .2s ease}
-.touch.on{opacity:1}
-.touch.move{transition:opacity .2s ease,translate .5s cubic-bezier(.4,0,.2,1)}
-.touch.tap{animation:tap .7s ease-out forwards}
-@keyframes tap{0%{opacity:0;scale:1.25}25%{opacity:1;scale:.85}55%{opacity:1;scale:.85}100%{opacity:0;scale:1.4}}
-
-/* ---------- Captions: where we are in the loop ---------- */
-.tour-steps{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;max-width:760px;margin:28px auto 0;padding:0;text-align:center}
-.tour-steps li{position:relative;padding-top:14px;opacity:.45;transition:opacity .6s ease}
-.tour-steps b{display:block;font-weight:600;font-size:15px;color:var(--ink,#FBF7EE)}
-.tour-steps span{display:block;font-size:13px;color:var(--muted,rgba(251,247,238,.72))}
-.tour-steps i{position:absolute;left:20%;right:20%;top:0;height:2px;border-radius:2px;background:rgba(251,247,238,.16);overflow:hidden}
-.tour-steps i::after{content:"";position:absolute;inset:0;background:#F3E08A;transform:scaleX(0);transform-origin:left}
-.tour[data-focus=home] li[data-for=home],.tour[data-focus=profile] li[data-for=profile],.tour[data-focus=library] li[data-for=library]{opacity:1}
-.tour.playing[data-focus=home] li[data-for=home] i::after,.tour.playing[data-focus=profile] li[data-for=profile] i::after,
-.tour.playing[data-focus=library] li[data-for=library] i::after{animation:step-fill var(--step-ms,8000ms) linear forwards}
-@keyframes step-fill{to{transform:scaleX(1)}}
-
-/* Desktop order matches the phones (Profile, Home, Library) */
-.tour-steps li[data-for=profile]{order:-1}
-
-@media(max-width:700px){
-  .tour{--pw:min(58vw,280px);--spread:calc(var(--pw)*.5);--pull:.55;--sc:.8}
-  .tour-steps{gap:8px}
-  .tour-steps span{display:none}
-  .tour-steps b{font-size:13px}
-}
-@media(prefers-reduced-motion:reduce){
-  .tour *{transition:none!important;animation:none!important}
-}
+@media(max-width:700px){.tour{--pw:min(58vw,280px);--spread:calc(var(--pw)*.5);--sc:.8}}
+@media(prefers-reduced-motion:reduce){.tour *{transition:none!important}}
