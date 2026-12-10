@@ -70,8 +70,13 @@ h2{font:600 clamp(30px,4.6vw,46px)/1.1 Fraunces,Georgia,serif;margin:0 auto 12px
 .head p{color:var(--muted);margin:0 auto;max-width:34em}
 
 /* Lessons grid */
-.lessons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
-.lesson{position:relative;border-radius:20px;overflow:hidden;aspect-ratio:3/4;background:var(--panel)}
+/* One row of lessons, always rolling (pauses on hover; scrollable with Reduce Motion) */
+.marquee{--card:clamp(170px,19vw,240px);--gap:18px;margin-inline:calc(50% - 50vw);overflow:hidden;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
+.track{display:flex;gap:var(--gap);width:max-content;animation:roll 70s linear infinite}
+.marquee:hover .track{animation-play-state:paused}
+@keyframes roll{to{transform:translateX(calc(-50% - var(--gap)/2))}}
+.lesson{position:relative;flex:none;width:var(--card);border-radius:20px;overflow:hidden;aspect-ratio:3/4;background:var(--panel)}
 .lesson img{width:100%;height:100%;object-fit:cover}
 .lesson:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(30,24,19,0) 40%,rgba(30,24,19,.94))}
 .lesson div{position:absolute;left:18px;right:18px;bottom:16px;z-index:1}
@@ -126,7 +131,8 @@ footer{border-top:1px solid var(--line);padding-block:44px 40px;color:var(--mute
 @media(max-width:860px){
   .links{display:none}
   .top .btn{margin-left:auto}
-  .lessons{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .marquee{--card:44vw;--gap:12px}
+  .track{animation-duration:55s}
   .lesson{border-radius:16px}
   .lesson div{left:14px;right:14px;bottom:12px}
   .steps,.posts{grid-template-columns:minmax(0,1fr)}
@@ -140,6 +146,12 @@ footer{border-top:1px solid var(--line);padding-block:44px 40px;color:var(--mute
   .field input{text-align:center;padding:0 12px}
   .field .btn{width:100%}
   summary{font-size:17px}
+}
+@media(prefers-reduced-motion:reduce){
+  .marquee{overflow-x:auto;-webkit-mask-image:none;mask-image:none;padding-inline:var(--pad);scroll-snap-type:x mandatory}
+  .track{animation:none}
+  .lesson{scroll-snap-align:start}
+  .lesson[aria-hidden]{display:none}
 }
 </style>
 <link rel="stylesheet" href="/hero.css">
@@ -201,13 +213,29 @@ footer{border-top:1px solid var(--line);padding-block:44px 40px;color:var(--mute
       <h2>A taste of what you’ll learn</h2>
       <p>Each lesson is one idea, told in two minutes, with real photos and a few quick questions.</p>
     </div>
-    <div class="lessons">
-      <article class="lesson"><img src="/img/l-lemons.jpg" alt="" width="480" height="640" loading="lazy"><div><small>Acidity</small><h3>Why wine makes your mouth water</h3></div></article>
-      <article class="lesson"><img src="/img/l-black-tea.jpg" alt="" width="480" height="640" loading="lazy"><div><small>Tannin</small><h3>Why some reds dry your mouth</h3></div></article>
-      <article class="lesson"><img src="/img/l-menu.jpg" alt="" width="480" height="640" loading="lazy"><div><small>Ordering wine</small><h3>Order wine without fear</h3></div></article>
-      <article class="lesson"><img src="/img/l-bubbles.jpg" alt="" width="480" height="640" loading="lazy"><div><small>Sparkling wine</small><h3>What makes Champagne cost more</h3></div></article>
-      <article class="lesson"><img src="/img/l-dinner-table.jpg" alt="" width="480" height="640" loading="lazy"><div><small>Food pairing</small><h3>The one rule of food and wine</h3></div></article>
-      <article class="lesson"><img src="/img/l-barrel.jpg" alt="" width="480" height="640" loading="lazy"><div><small>Oak</small><h3>Where the vanilla comes from</h3></div></article>
+    <div class="marquee" aria-label="Some of the lessons">
+      <div class="track">
+        <article class="lesson"><img src="/img/l-lemons.jpg" alt="" width="480" height="640" loading="lazy" decoding="async"><div><small>Acidity</small><h3>Why wine makes your mouth water</h3></div></article>
+        <article class="lesson"><img src="/img/l-hands-grapes.jpg" alt="" width="480" height="640" loading="lazy" decoding="async"><div><small>Pinot Noir</small><h3>The red you can almost see through</h3></div></article>
+        <article class="lesson"><img src="/img/l-black-tea.jpg" alt="" width="480" height="640" loading="lazy" decoding="async"><div><small>Tannin</small><h3>Why some reds dry your mouth</h3></div></article>
+        <article class="lesson"><img src="/img/l-bubbles.jpg" alt="" width="480" height="640" loading="lazy" decoding="async"><div><small>Sparkling wine</small><h3>What makes Champagne cost more</h3></div></article>
+        <article class="lesson"><img src="/img/l-menu.jpg" alt="" width="480" height="640" loading="lazy" decoding="async"><div><small>Ordering wine</small><h3>Order wine without fear</h3></div></article>
+        <article class="lesson"><img src="/img/l-boots-must.jpg" alt="" width="480" height="640" loading="lazy" decoding="async"><div><small>Colour</small><h3>One grape, three colours</h3></div></article>
+        <article class="lesson"><img src="/img/l-dinner-table.jpg" alt="" width="480" height="640" loading="lazy" decoding="async"><div><small>Food pairing</small><h3>The one rule of food and wine</h3></div></article>
+        <article class="lesson"><img src="/img/l-ice-bucket.jpg" alt="" width="480" height="640" loading="lazy" decoding="async"><div><small>Serving temperature</small><h3>Your red is too warm</h3></div></article>
+        <article class="lesson"><img src="/img/l-barrel.jpg" alt="" width="480" height="640" loading="lazy" decoding="async"><div><small>Oak</small><h3>Where the vanilla comes from</h3></div></article>
+        <article class="lesson"><img src="/img/l-white-grapes.jpg" alt="" width="480" height="640" loading="lazy" decoding="async"><div><small>Riesling</small><h3>The white that goes bone dry to honey</h3></div></article>
+        <article class="lesson" aria-hidden="true"><img src="/img/l-lemons.jpg" alt="" width="480" height="640" loading="lazy" decoding="async"><div><small>Acidity</small><h3>Why wine makes your mouth water</h3></div></article>
+        <article class="lesson" aria-hidden="true"><img src="/img/l-hands-grapes.jpg" alt="" width="480" height="640" loading="lazy" decoding="async"><div><small>Pinot Noir</small><h3>The red you can almost see through</h3></div></article>
+        <article class="lesson" aria-hidden="true"><img src="/img/l-black-tea.jpg" alt="" width="480" height="640" loading="lazy" decoding="async"><div><small>Tannin</small><h3>Why some reds dry your mouth</h3></div></article>
+        <article class="lesson" aria-hidden="true"><img src="/img/l-bubbles.jpg" alt="" width="480" height="640" loading="lazy" decoding="async"><div><small>Sparkling wine</small><h3>What makes Champagne cost more</h3></div></article>
+        <article class="lesson" aria-hidden="true"><img src="/img/l-menu.jpg" alt="" width="480" height="640" loading="lazy" decoding="async"><div><small>Ordering wine</small><h3>Order wine without fear</h3></div></article>
+        <article class="lesson" aria-hidden="true"><img src="/img/l-boots-must.jpg" alt="" width="480" height="640" loading="lazy" decoding="async"><div><small>Colour</small><h3>One grape, three colours</h3></div></article>
+        <article class="lesson" aria-hidden="true"><img src="/img/l-dinner-table.jpg" alt="" width="480" height="640" loading="lazy" decoding="async"><div><small>Food pairing</small><h3>The one rule of food and wine</h3></div></article>
+        <article class="lesson" aria-hidden="true"><img src="/img/l-ice-bucket.jpg" alt="" width="480" height="640" loading="lazy" decoding="async"><div><small>Serving temperature</small><h3>Your red is too warm</h3></div></article>
+        <article class="lesson" aria-hidden="true"><img src="/img/l-barrel.jpg" alt="" width="480" height="640" loading="lazy" decoding="async"><div><small>Oak</small><h3>Where the vanilla comes from</h3></div></article>
+        <article class="lesson" aria-hidden="true"><img src="/img/l-white-grapes.jpg" alt="" width="480" height="640" loading="lazy" decoding="async"><div><small>Riesling</small><h3>The white that goes bone dry to honey</h3></div></article>
+      </div>
     </div>
     <div class="chips" aria-label="Topics"><span>Taste</span><span>Grapes</span><span>Regions</span><span>Making</span><span>Pairing</span><span>Buying and serving</span></div>
   </section>
