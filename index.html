@@ -43,10 +43,6 @@ h1{font:600 clamp(40px,7.4vw,76px)/1.04 Fraunces,Georgia,serif;margin:0 auto 18p
 .sub{font-size:clamp(17px,2vw,20px);color:var(--muted);max-width:34em;margin:0 auto 28px;text-wrap:pretty}
 .actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
 .note{margin:14px 0 0;font-size:14px;color:var(--muted)}
-.phones{display:flex;justify-content:center;align-items:flex-end;gap:clamp(12px,2.5vw,32px);margin:clamp(40px,6vw,72px) auto 0;max-width:1000px}
-.phone{width:min(30%,280px);aspect-ratio:600/1299;border-radius:clamp(22px,3.4vw,40px);overflow:hidden;border:clamp(4px,.7vw,8px) solid #0c0a08;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08)}
-.phone img{width:100%;height:100%;object-fit:cover}
-.phone.mid{transform:translateY(-36px)}
 
 /* Waitlist */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -140,18 +136,14 @@ footer{border-top:1px solid var(--line);padding-block:44px 40px;color:var(--mute
 @media(max-width:560px){
   body{font-size:16px}
   .brand span{font-size:20px}
-  .phones{gap:0;margin-inline:calc(var(--pad)*-1);padding-inline:4px}
-  .phone{width:31%;border-radius:20px}
-  .phone:first-child{transform:translateX(10%) scale(.92);transform-origin:bottom right}
-  .phone:last-child{transform:translateX(-10%) scale(.92);transform-origin:bottom left}
-  .phone.mid{width:42%;z-index:1;transform:translateY(-14px)}
   .field{flex-direction:column;border-radius:22px;padding:8px}
   .field input{text-align:center;padding:0 12px}
   .field .btn{width:100%}
   summary{font-size:17px}
 }
-@media(prefers-reduced-motion:no-preference){.phones{animation:rise .8s ease-out both}@keyframes rise{from{opacity:0;translate:0 24px}}}
 </style>
+<link rel="stylesheet" href="/hero.css">
+<script src="/hero.js" defer></script>
 </head>
 <body>
 <header class="top">
@@ -179,10 +171,52 @@ footer{border-top:1px solid var(--line);padding-block:44px 40px;color:var(--mute
       <p class="msg" role="status" aria-live="polite"></p>
       <p class="note">Coming soon to iPhone. Be the first to know, and your first lesson is free. We’ll only email you about WineGuru, and you can unsubscribe any time. <a href="/privacy/">Privacy policy</a></p>
     </form>
-    <div class="phones">
-      <div class="phone"><img src="/img/question.jpg" alt="A quick-pick question: which wine would make your mouth water more?" width="600" height="1299"></div>
-      <div class="phone mid"><img src="/img/home.jpg" alt="Today's lesson on the Home screen: Acidity, two minutes" width="600" height="1299"></div>
-      <div class="phone"><img src="/img/try-this.jpg" alt="Try this: order the creamy lobster pasta with a Sauvignon Blanc" width="600" height="1299"></div>
+    <div class="tour" data-focus="home" role="img" aria-label="A short tour of the WineGuru app: swipe through lessons on Home and answer a quick question, earn XP and level up on Profile, then revisit your wine words and cheat sheets in the Library.">
+      <div class="tour-phones" aria-hidden="true">
+        <!-- Profile: earn XP, level up -->
+        <div class="tphone p-profile" data-slot="left" data-s="0">
+          <div class="tscreen">
+            <img class="full" src="/img/hero/profile-before.webp" alt="" width="540" height="1169">
+            <div class="xpfill"></div>
+            <div class="xppill">+210 XP</div>
+            <img class="full layer l-level" data-src="/img/hero/level-up.webp" alt="" width="540" height="1169">
+            <img class="full layer l-after" data-src="/img/hero/profile-after.webp" alt="" width="540" height="1169">
+            <span class="touch"></span>
+          </div>
+        </div>
+        <!-- Home: discover and learn -->
+        <div class="tphone p-home" data-slot="center" data-s="0">
+          <div class="tscreen">
+            <div class="h-body"><img class="h-strip" src="/img/hero/home-strip.webp" alt="" width="540" height="3003"></div>
+            <div class="h-head">
+              <img src="/img/hero/home-head-1.webp" alt="" width="540" height="72">
+              <img data-src="/img/hero/home-head-2.webp" alt="" width="540" height="72">
+              <img data-src="/img/hero/home-head-3.webp" alt="" width="540" height="72">
+            </div>
+            <img class="h-tabs" src="/img/hero/home-tabs.webp" alt="" width="540" height="96">
+            <img class="full layer l-title" data-src="/img/hero/lesson-title.webp" alt="" width="540" height="1169">
+            <img class="full layer l-pick" data-src="/img/hero/lesson-pick.webp" alt="" width="540" height="1169">
+            <img class="full layer l-right" data-src="/img/hero/lesson-right.webp" alt="" width="540" height="1169">
+            <span class="touch"></span>
+          </div>
+        </div>
+        <!-- Library: revisit and remember -->
+        <div class="tphone p-library" data-slot="right" data-s="0">
+          <div class="tscreen">
+            <div class="lib-list"><img src="/img/hero/library-list.webp" alt="" width="540" height="1847"></div>
+            <img class="lib-head" src="/img/hero/library-head.webp" alt="" width="540" height="306">
+            <img class="lib-tabs" src="/img/hero/library-tabs.webp" alt="" width="540" height="96">
+            <img class="full layer l-sheets" data-src="/img/hero/sheets-1.webp" alt="" width="540" height="1169">
+            <img class="full layer l-chart" data-src="/img/hero/chart-1.webp" alt="" width="540" height="1169">
+            <span class="touch"></span>
+          </div>
+        </div>
+      </div>
+      <ol class="tour-steps" aria-hidden="true">
+        <li data-for="home"><b>1 · Discover &amp; learn</b><span>Two-minute lessons</span><i></i></li>
+        <li data-for="profile"><b>2 · Earn XP &amp; level up</b><span>From First Pour to Grand Master</span><i></i></li>
+        <li data-for="library"><b>3 · Revisit &amp; remember</b><span>Your words and cheat sheets</span><i></i></li>
+      </ol>
     </div>
   </section>
 
