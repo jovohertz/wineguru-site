@@ -681,7 +681,7 @@
     definition: 'Definition', note: 'Illustration note',
   };
   const GROUP = { right: 'When right', wrong: 'When wrong', low: 'Answer too low', high: 'Answer too high', bridge: 'Bridge from the previous lesson', realLife: 'Try this' };
-  const HIDDEN = new Set(['motion', 'topics', 'id', 'type', 'swatch', 'placeholder', 'scale', 'card', 'category', 'correctId', 'tint', 'depth', 'number', 'minutes', 'tags', 'after', 'illustration', 'secondary', 'primary', 'schema_version']);
+  const HIDDEN = new Set(['motion', 'topics', 'id', 'type', 'swatch', 'placeholder', 'scale', 'card', 'category', 'correctId', 'tint', 'depth', 'number', 'minutes', 'tags', 'after', 'illustration', 'secondary', 'primary', 'schema_version', 'map']);
   const BIG = new Set(['text', 'title', 'question', 'statement', 'headline']);
   const ORDER = ['subject', 'title', 'text', 'highlight', 'question', 'statement', 'fact', 'body', 'points', 'label', 'detail', 'why', 'minLabel', 'maxLabel', 'stops', 'correctRange', 'options', 'items', 'lead', 'task', 'notice', 'word', 'term', 'definition', 'right', 'wrong', 'low', 'high', 'bonus', 'headline', 'explanation', 'feedback', 'photo', 'photos'];
   const ord = (k) => (ORDER.indexOf(k) === -1 ? 99 : ORDER.indexOf(k));
