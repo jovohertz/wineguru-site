@@ -678,14 +678,15 @@
     question: 'Question', label: 'Label', detail: 'Detail', why: 'Why it is wrong', bonus: 'Extra line when right', headline: 'Headline',
     explanation: 'Explanation', feedback: 'Feedback', minLabel: 'Left end', maxLabel: 'Right end', statement: 'Statement', lead: 'Lead (when)',
     task: 'Task (**bold** for highlights)', notice: 'What to notice', word: 'Word as it appears in the card', term: 'Collected as',
-    definition: 'Definition', note: 'Illustration note',
+    definition: 'Definition', note: 'The Sommelier’s note (optional, one or two sentences)',
+    kicker: 'Small label above the title', name: 'Name', sub: 'Line under the name', a: 'Left side', b: 'Right side', year: 'Year or date', series: 'Series',
   };
-  const GROUP = { right: 'When right', wrong: 'When wrong', low: 'Answer too low', high: 'Answer too high', bridge: 'Bridge from the previous lesson', realLife: 'Try this' };
-  const HIDDEN = new Set(['motion', 'topics', 'id', 'type', 'swatch', 'placeholder', 'scale', 'card', 'category', 'correctId', 'tint', 'depth', 'number', 'minutes', 'tags', 'after', 'illustration', 'secondary', 'primary', 'schema_version', 'map']);
+  const GROUP = { sides: 'The two sides', rows: 'Rows (label, then each side)', right: 'When right', wrong: 'When wrong', low: 'Answer too low', high: 'Answer too high', bridge: 'Bridge from the previous lesson', realLife: 'Try this' };
+  const HIDDEN = new Set(['motion', 'topics', 'id', 'type', 'swatch', 'placeholder', 'scale', 'card', 'category', 'correctId', 'tint', 'depth', 'number', 'minutes', 'tags', 'after', 'illustration', 'secondary', 'primary', 'schema_version', 'map', 'format', 'series']);
   const BIG = new Set(['text', 'title', 'question', 'statement', 'headline']);
-  const ORDER = ['subject', 'title', 'text', 'highlight', 'question', 'statement', 'fact', 'body', 'points', 'label', 'detail', 'why', 'minLabel', 'maxLabel', 'stops', 'correctRange', 'options', 'items', 'lead', 'task', 'notice', 'word', 'term', 'definition', 'right', 'wrong', 'low', 'high', 'bonus', 'headline', 'explanation', 'feedback', 'photo', 'photos'];
+  const ORDER = ['subject', 'kicker', 'title', 'text', 'highlight', 'question', 'statement', 'fact', 'body', 'points', 'label', 'detail', 'why', 'minLabel', 'maxLabel', 'stops', 'correctRange', 'options', 'items', 'year', 'sides', 'name', 'sub', 'rows', 'a', 'b', 'note', 'lead', 'task', 'notice', 'word', 'term', 'definition', 'right', 'wrong', 'low', 'high', 'bonus', 'headline', 'explanation', 'feedback', 'photo', 'photos'];
   const ord = (k) => (ORDER.indexOf(k) === -1 ? 99 : ORDER.indexOf(k));
-  const TYPE = { hook: 'Hook', statement: 'Statement', teaching: 'Teaching', pickOne: 'Quick pick', slider: 'Slider', reveal: 'Tap to reveal', mythOrFact: 'Myth or fact' };
+  const TYPE = { hook: 'Hook', statement: 'Statement', teaching: 'Teaching', pickOne: 'Quick pick', slider: 'Slider', reveal: 'Tap to reveal', mythOrFact: 'Myth or fact', story: 'Story', timeline: 'Timeline', compare: 'Side by side' };
 
   function setAt(path, value) {
     let o = state.current.content;
@@ -965,6 +966,13 @@
       } else if (card.type === 'pickOne') pv.append(wash(l.photo), txt(el('div', { class: 'eb', text: 'Quick pick' }), el('div', { class: 'h', text: card.question }), card.options.map((o) => el('div', { class: `opt ${o.id === card.correctId ? 'ok' : ''}`, text: o.label }))));
       else if (card.type === 'slider') pv.append(wash(l.photo), txt(el('div', { class: 'eb', text: 'Slider' }), el('div', { class: 'h', text: card.question }), el('div', { class: 'b', text: `${card.minLabel}  ←→  ${card.maxLabel}` }), el('div', { class: 'b', text: (card.stops ?? []).join(' · ') })));
       else if (card.type === 'reveal') pv.append(wash(l.photo), txt(el('div', { class: 'eb', text: 'Tap to reveal' }), el('div', { class: 'h', text: card.title }), card.items.map((it) => el('div', { class: 'opt', text: it.label }))));
+      else if (card.type === 'story') pv.append(hero(card.photo ?? l.photo), txt(el('div', { class: 'eb', text: card.kicker ?? 'The story' }), el('div', { class: 'h', text: card.title }), el('div', { class: 'b', text: card.body })));
+      else if (card.type === 'timeline') pv.append(wash(l.photo), txt(el('div', { class: 'eb', text: card.kicker ?? 'How it happened' }), el('div', { class: 'h', text: card.title }), (card.items ?? []).map((it) => el('div', { class: 'pt' }, el('strong', { text: it.year }), el('div', { text: it.text })))));
+      else if (card.type === 'compare')
+        pv.append(wash(l.photo), txt(el('div', { class: 'eb', text: card.kicker ?? 'Side by side' }), el('div', { class: 'h', text: card.title }),
+          el('div', { class: 'opt', text: `${card.sides?.[0]?.name ?? ''}  vs  ${card.sides?.[1]?.name ?? ''}` }),
+          ...(card.rows ?? []).map((r) => el('div', { class: 'pt' }, el('strong', { text: r.label }), el('div', { text: `${r.a}  |  ${r.b}` }))),
+          ...(card.note ? [el('div', { class: 'pt' }, el('strong', { text: 'The Sommelier’s note' }), el('div', { text: card.note }))] : [])));
       else pv.append(wash(l.photo), txt(el('div', { class: 'h', text: card.text ?? card.title ?? card.question ?? '' })));
     } else if (i === 100 && l.realLife) {
       pv.append(hero(l.sendPhoto ?? l.photo), txt(el('div', { class: 'eb', text: l.realLife.label ?? 'Try this' }), el('div', { class: 'b', text: l.realLife.lead }), el('div', { class: 'h', text: l.realLife.task.replace(/\*\*/g, '') }), el('div', { class: 'b', text: l.realLife.notice })));
